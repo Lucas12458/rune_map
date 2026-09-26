@@ -1,0 +1,25 @@
+# Environnement et secrets
+.env
+.env.*
+!.env.example
+
+# Environnements virtuels
+.venv/
+env/
+venv/
+
+# Caches Python et bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Fichiers système et éditeurs
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Spécifique à ton organisation locale
+docker-compose.*
+import_gpx.py (à décommenter si tu souhaites vraiment l'exclure)

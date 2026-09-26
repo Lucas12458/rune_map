@@ -1,0 +1,7 @@
+fastapi[standard]
+sqlalchemy 
+psycopg[binary]
+GeoAlchemy2
+python-dotenv
+shapely
+gpxpy
