@@ -22,4 +22,4 @@ Thumbs.db
 
 # Spécifique à ton organisation locale
 docker-compose.*
-import_gpx.py (à décommenter si tu souhaites vraiment l'exclure)
+import_gpx.py
