@@ -1,4 +1,4 @@
-from fastapi import FastAPI
+from fastapi import FastAPI,status
 from fastapi.responses import HTMLResponse
 from fastapi.middleware.cors import CORSMiddleware
 from api.routers import users,tracks,poi,track_poi,user_poi_interactions,user_track_progession
@@ -71,3 +71,8 @@ async def api_root():
     </html>
     """
     return HTMLResponse(content=html_content)
+
+
+@app.get("/ping",status_code=status.HTTP_200_OK)
+async def ping():
+    return {"status":"ok"}

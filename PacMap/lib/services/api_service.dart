@@ -4,7 +4,7 @@ import 'package:pacmap/models/track.dart';
 import 'package:http/http.dart' as http;
 
 class ApiService {
-  static const String baseUrl = 'http://192.168.1.107:8000';
+  static const String baseUrl = 'https://pac-map.onrender.com';
 
   Future<List<Track>> getTracks() async{
     final url = Uri.parse('$baseUrl/tracks');
