@@ -41,13 +41,13 @@ class UserPublicResponse(BaseModel):
 
 router = APIRouter(tags=["Users"])
 
-@router.get("/me", response_model=UserResponse, status_code=status.HTTP_200_OK)
+@router.get("/users/me", response_model=UserResponse, status_code=status.HTTP_200_OK)
 def get_my_profile(current_user: User = Depends(get_current_user)):
     """Récupère le profil du joueur actuellement connecté."""
     return current_user
 
 
-@router.patch("/me", response_model=UserResponse, status_code=status.HTTP_200_OK)
+@router.patch("/users/me", response_model=UserResponse, status_code=status.HTTP_200_OK)
 def update_my_profile(
     user_data: UserUpdate,
     current_user: User = Depends(get_current_user),
@@ -78,7 +78,7 @@ def update_my_profile(
     return user
 
 
-@router.delete("/me", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/users/me", status_code=status.HTTP_204_NO_CONTENT)
 def remove_my_account(current_user: User = Depends(get_current_user)):
     """Supprime définitivement le compte du joueur connecté."""
     is_deleted = delete_user(current_user.id)
@@ -89,7 +89,7 @@ def remove_my_account(current_user: User = Depends(get_current_user)):
         )
     return None
 
-@router.get("/{id}", response_model=UserPublicResponse, status_code=status.HTTP_200_OK)
+@router.get("/users/{id}", response_model=UserPublicResponse, status_code=status.HTTP_200_OK)
 def get_public_profile(id: int):
     """Consulte le profil public d'un autre joueur (sans email)."""
     user = select_user(id)
