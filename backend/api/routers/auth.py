@@ -17,9 +17,9 @@ class TokenResponse(BaseModel):
 
 
 
-router = APIRouter(prefix="/auth", tags=["Auth"])
+router = APIRouter(tags=["Auth"])
 
-@router.post("/register", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
+@router.post("/auth/register", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
 def register(user_data: UserCreate):
     existing = select_user_by_email_or_username(
         email=user_data.email,
@@ -45,7 +45,7 @@ def register(user_data: UserCreate):
     )
 
 @router.post(
-    "/login",
+    "/auth/login",
     response_model=TokenResponse,
     status_code=status.HTTP_200_OK,
 )
