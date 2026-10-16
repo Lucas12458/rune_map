@@ -1,7 +1,7 @@
 from pydantic import BaseModel,EmailStr, Field
 from fastapi import APIRouter,HTTPException,Response,status,Depends
 from sqlalchemy.exc import IntegrityError
-from utils.security import get_current_user
+from api.utils.security import get_current_user
 from db.models.users import User
 
 from db.crud.crudUsers import (
