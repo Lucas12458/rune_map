@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:pacmap/models/track.dart';
-import 'package:pacmap/screens/map_screen.dart';
+import 'package:pacmap/features/map/map_screen.dart';
 import 'package:pacmap/screens/tracks_screen.dart';
+
+import '../services/track_session_manager.dart';
 
 class MainScreen extends StatefulWidget{
   const MainScreen({super.key});
@@ -14,6 +16,8 @@ class _MainScreenState extends State<MainScreen>{
   int _currentIndex = 0;
   Track? _activeTrack;
 
+  final TrackSessionManager _sessionManager = TrackSessionManager();
+
   @override
   void initState() {
     super.initState();
@@ -22,13 +26,19 @@ class _MainScreenState extends State<MainScreen>{
   void _handleTrackSelected(Track track){
     setState(() {
       _activeTrack = track;
+      _sessionManager.initPreview(track);
       _currentIndex = 0;
     });
 
+  }
+
+  @override
+  void dispose(){
+    _sessionManager.dispose();
+    super.dispose();
 
 
   }
-
 
 
   @override
@@ -37,8 +47,12 @@ class _MainScreenState extends State<MainScreen>{
       body: IndexedStack(
         index: _currentIndex,
         children: [
-          MapScreen(activeTrack: _activeTrack),
-          TracksScreen(onTrackSelected: _handleTrackSelected),
+          MapScreen(activeTrack: _activeTrack,isActive: _currentIndex == 0,sessionManager: _sessionManager,onTrackCleared: () {
+            setState(() {
+              _activeTrack = null; // <-- Le parent remet sa variable à null
+            });
+          },),
+          TracksScreen(onTrackSelected: _handleTrackSelected,sessionManager: _sessionManager),
         ],),
       
       bottomNavigationBar: NavigationBar(

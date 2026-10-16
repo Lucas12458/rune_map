@@ -5,3 +5,6 @@ GeoAlchemy2
 python-dotenv
 shapely
 gpxpy
+bcrypt 
+pydantic[email]
+PyJWT

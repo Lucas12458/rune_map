@@ -1,4 +1,6 @@
 import 'dart:math' as math;
+import 'package:geolocator/geolocator.dart';
+import 'package:latlong2/latlong.dart' as ll;
 import 'package:maplibre_gl/maplibre_gl.dart';
 
 class GeoUtils {
@@ -60,5 +62,188 @@ class GeoUtils {
     // 4. Normalisation entre 0° et 360° pour MapLibre
     return (degrees + 360.0) % 360.0;
   }
+
+  static LatLngBounds calculateBoundsFromCenter(
+      double latitude,
+      double longitude,
+      double radiusInMeters,
+      ) {
+    const double metersPerDegree = 111111.0;
+
+    final double deltaLat = radiusInMeters / metersPerDegree;
+    final double latRad = latitude * math.pi / 180.0;
+    final double deltaLng = radiusInMeters / (metersPerDegree * math.cos(latRad));
+
+    final LatLng southwest = LatLng(
+      latitude - deltaLat,
+      longitude - deltaLng,
+    );
+
+    final LatLng northeast = LatLng(
+      latitude + deltaLat,
+      longitude + deltaLng,
+    );
+
+    return LatLngBounds(
+      southwest: southwest,
+      northeast: northeast,
+    );
+  }
+
+  static Map<String, dynamic> createHalfCirclesGeoJson(LatLng center, double radiusMeters, {int points = 64}) {
+    const earthRadius = 6378137.0;
+    final lat = center.latitude * math.pi / 180.0;
+    final lon = center.longitude * math.pi / 180.0;
+    final d = radiusMeters / earthRadius;
+
+    List<double> getPoint(double angleRad) {
+      final ptLat = math.asin(
+        math.sin(lat) * math.cos(d) + math.cos(lat) * math.sin(d) * math.cos(angleRad),
+      );
+      final ptLon = lon +
+          math.atan2(
+            math.sin(angleRad) * math.sin(d) * math.cos(lat),
+            math.cos(d) - math.sin(lat) * math.sin(ptLat),
+          );
+      return [ptLon * 180.0 / math.pi, ptLat * 180.0 / math.pi];
+    }
+
+    final half = points ~/ 2;
+    final greenCoords = <List<double>>[[center.longitude, center.latitude]];
+    final redCoords = <List<double>>[[center.longitude, center.latitude]];
+
+    // Moitié verte (Départ : 0° à 180°)
+    for (int i = 0; i <= half; i++) {
+      final angle = i * (2 * math.pi / points);
+      greenCoords.add(getPoint(angle));
+    }
+    greenCoords.add([center.longitude, center.latitude]);
+
+    // Moitié rouge (Arrivée : 180° à 360°)
+    for (int i = half; i <= points; i++) {
+      final angle = i * (2 * math.pi / points);
+      redCoords.add(getPoint(angle));
+    }
+    redCoords.add([center.longitude, center.latitude]);
+
+    return {
+      "type": "FeatureCollection",
+      "features": [
+        {
+          "type": "Feature",
+          "properties": {"color": "#4CAF50"}, // Vert départ
+          "geometry": {"type": "Polygon", "coordinates": [greenCoords]}
+        },
+        {
+          "type": "Feature",
+          "properties": {"color": "#F44336"}, // Rouge arrivée
+          "geometry": {"type": "Polygon", "coordinates": [redCoords]}
+        }
+      ]
+    };
+  }
+
+  static Map<String, dynamic> createCircleGeoJson(
+      LatLng center,
+      double radiusMeters, {
+        String colorHex = '#4CAF50',
+      }) {
+    const int points = 32;
+    final coords = <List<double>>[];
+    const distance = ll.Distance();
+
+    for (int i = 0; i <= points; i++) {
+      final double bearing = (i * 360 / points);
+      final pt = distance.offset(
+        ll.LatLng(center.latitude, center.longitude),
+        radiusMeters,
+        bearing,
+      );
+      coords.add([pt.longitude, pt.latitude]);
+    }
+
+    return {
+      "type": "FeatureCollection",
+      "features": [
+        {
+          "type": "Feature",
+          "geometry": {
+            "type": "Polygon",
+            "coordinates": [coords],
+          },
+          "properties": {
+            "color": colorHex,
+          },
+        },
+      ],
+    };
+  }
+
+  static List<ll.LatLng> generatePacDots(
+      List<ll.LatLng> route, {
+        double spacingMeters = 25.0,
+      }) {
+    if (route.length < 2 || spacingMeters <= 0) return [];
+
+    final List<ll.LatLng> dots = [];
+    double distanceCursor = 25.0; // Première bille à 25 m du départ
+
+    for (int i = 0; i < route.length - 1; i++) {
+      final p1 = route[i];
+      final p2 = route[i + 1];
+
+      final double segDist = Geolocator.distanceBetween(
+        p1.latitude,
+        p1.longitude,
+        p2.latitude,
+        p2.longitude,
+      );
+
+      // On saute les segments dégénérés (points identiques ou trop proches)
+      if (segDist < 0.1) continue;
+
+      // Tant que le curseur tombe sur ce segment
+      while (distanceCursor <= segDist) {
+        final double ratio = distanceCursor / segDist;
+
+        // Interpolation linéaire entre p1 et p2
+        final double dotLat = p1.latitude + ratio * (p2.latitude - p1.latitude);
+        final double dotLon = p1.longitude + ratio * (p2.longitude - p1.longitude);
+
+        dots.add(ll.LatLng(dotLat, dotLon));
+
+        // On avance le curseur de la distance requise pour la prochaine pac-gomme
+        distanceCursor += spacingMeters;
+      }
+
+      // On reporte l'excédent de distance sur le segment suivant
+      distanceCursor -= segDist;
+    }
+
+    return dots;
+  }
+
+  static Map<String, dynamic> pacDotsToGeoJson(List<ll.LatLng> dots) {
+    return {
+      "type": "FeatureCollection",
+      "features": dots.asMap().entries.map((entry) {
+        final index = entry.key;
+        final pt = entry.value;
+        return {
+          "type": "Feature",
+          "id": index,
+          "geometry": {
+            "type": "Point",
+            "coordinates": [pt.longitude, pt.latitude],
+          },
+          "properties": {
+            "id": index,
+          },
+        };
+      }).toList(),
+    };
+  }
+
+
 
 }

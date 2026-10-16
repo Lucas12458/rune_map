@@ -1,28 +1,36 @@
-from pydantic import BaseModel
-from fastapi import APIRouter,HTTPException,Response,status
+from pydantic import BaseModel,EmailStr, Field
+from fastapi import APIRouter,HTTPException,Response,status,Depends
+from sqlalchemy.exc import IntegrityError
+from utils.security import get_current_user
+from db.models.users import User
+
 from db.crud.crudUsers import (
     add_user,
     delete_user,
     select_user,
     update_user,
 )
-
-
-
-router = APIRouter(tags=["Users"])
-
-
 class UserCreate(BaseModel):
     username: str
+    email: EmailStr
+    password: str = Field(min_length=8, max_length=64, description="Mot de passe robuste (min 8 caractères)")
     xp: int | None = None
     level: int | None = None
 
 class UserUpdate(BaseModel):
-    username: str | None = None
-    xp: int | None = None
-    level: int | None = None
+    username: str | None = Field(default=None, min_length=3, max_length=30)
+    email: EmailStr | None = None
+    xp: int | None = Field(default=None, ge=0)
+    level: int | None = Field(default=None, ge=1)
 
 class UserResponse(BaseModel):
+    id: int
+    username: str
+    email: EmailStr
+
+    model_config = {"from_attributes": True}
+
+class UserPublicResponse(BaseModel):
     id: int
     username: str
     xp: int
@@ -30,58 +38,64 @@ class UserResponse(BaseModel):
 
     model_config = {"from_attributes": True}
 
-@router.get("/user/{id}",response_model=UserResponse,status_code=status.HTTP_200_OK,)
-def get_user(id: int):
-    """Get user profile by ID."""
+
+router = APIRouter(tags=["Users"])
+
+@router.get("/me", response_model=UserResponse, status_code=status.HTTP_200_OK)
+def get_my_profile(current_user: User = Depends(get_current_user)):
+    """Récupère le profil du joueur actuellement connecté."""
+    return current_user
+
+
+@router.patch("/me", response_model=UserResponse, status_code=status.HTTP_200_OK)
+def update_my_profile(
+    user_data: UserUpdate,
+    current_user: User = Depends(get_current_user),
+):
+    """Met à jour partiellement le profil du joueur connecté."""
+    update_dict = user_data.model_dump(exclude_unset=True)
+
+    if not update_dict:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Aucune donnée fournie pour la mise à jour.",
+        )
+
+    try:
+        user = update_user(id=current_user.id, **update_dict)
+    except IntegrityError:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Ce nom d'utilisateur ou cet email est déjà utilisé.",
+        )
+
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Utilisateur introuvable.",
+        )
+
+    return user
+
+
+@router.delete("/me", status_code=status.HTTP_204_NO_CONTENT)
+def remove_my_account(current_user: User = Depends(get_current_user)):
+    """Supprime définitivement le compte du joueur connecté."""
+    is_deleted = delete_user(current_user.id)
+    if not is_deleted:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Utilisateur introuvable.",
+        )
+    return None
+
+@router.get("/{id}", response_model=UserPublicResponse, status_code=status.HTTP_200_OK)
+def get_public_profile(id: int):
+    """Consulte le profil public d'un autre joueur (sans email)."""
     user = select_user(id)
     if not user:
         raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="User not found"
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Utilisateur introuvable.",
         )
     return user
-
-
-@router.post("/user",response_model=UserResponse,status_code=status.HTTP_201_CREATED,)
-def create_user(user_data: UserCreate):
-    """Create a new user."""
-    user = add_user(
-        username=user_data.username,
-        xp=user_data.xp,
-        level=user_data.level,
-    )
-    if not user:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Failed to create user",
-        )
-    return user
-
-
-@router.put("/user/{id}",response_model=UserResponse,status_code=status.HTTP_200_OK)
-def update_user_profile(id: int, user_data: UserUpdate):
-    """Update existing user fields."""
-    user = update_user(
-        id=id,
-        username=user_data.username,
-        xp=user_data.xp,
-        level=user_data.level,
-    )
-    if not user:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="User not found"
-        )
-    return user
-
-
-@router.delete("/user/{id}",status_code=status.HTTP_204_NO_CONTENT)
-def remove_user(id: int):
-    """Delete a user by ID."""
-    is_deleted = delete_user(id)
-    if not is_deleted:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="User not found"
-        )
-    return Response(status_code=status.HTTP_204_NO_CONTENT)
-
-
-

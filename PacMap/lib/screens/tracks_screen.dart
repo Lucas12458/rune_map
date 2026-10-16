@@ -1,13 +1,18 @@
 import 'package:flutter/material.dart';
 import '../models/track.dart';
 import '../services/api_service.dart';
+import '../services/connectivity_service.dart';
+import '../services/location_status_service.dart';
+import '../services/track_session_manager.dart';
 
 class TracksScreen extends StatefulWidget{
   final void Function(Track) onTrackSelected;
+  final TrackSessionManager sessionManager;
   const TracksScreen(
       {
         super.key,
-        required this.onTrackSelected
+        required this.onTrackSelected,
+        required this.sessionManager
       });
 
 
@@ -18,12 +23,26 @@ class TracksScreen extends StatefulWidget{
 
 class _TracksScreenState extends State<TracksScreen> {
   final ApiService _apiService = ApiService();
+
+  final ConnectivityService _connectivityService = ConnectivityService();
+
+  final LocationStatusService _locationStatusService = LocationStatusService();
+
+  TrackSessionManager get _sessionManager => widget.sessionManager;
+
+
+
   bool _isLoading = false;
   List<Track> _tracks = [];
 
   @override
   void initState() {
     super.initState();
+    _connectivityService.init();
+    _connectivityService.addListener(_onConnectivityChanged);
+
+    _locationStatusService.init();
+    _locationStatusService.addListener(_onLocationStatusChanged);
     _loadTracks();
 
   }
@@ -45,6 +64,133 @@ class _TracksScreenState extends State<TracksScreen> {
     }
   }
 
+  void _onConnectivityChanged(){
+    if (!mounted) return;
+    setState(() {});
+
+    if(!_isLoading && _connectivityService.isConnected && _tracks.isEmpty){
+      _loadTracks();
+    }
+  }
+
+  void _onLocationStatusChanged(){
+    if (!mounted) return;
+    setState(() {});
+  }
+
+  PreferredSizeWidget? _buildAppBarBottom() {
+    final bool noInternet = !_connectivityService.isConnected;
+    final bool noGps = !_locationStatusService.isGpsEnabled;
+
+    if (!noInternet && !noGps) return null;
+
+    // Hauteur ajustée selon le nombre de bandeaux actifs (36px par ligne)
+    final double height = (noInternet && noGps) ? 72.0 : 36.0;
+
+    return PreferredSize(
+      preferredSize: Size.fromHeight(height),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (noInternet)
+            Container(
+              height: 36,
+              color: Colors.orange.shade800,
+              child: const Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.cloud_off, size: 18, color: Colors.white),
+                  SizedBox(width: 8),
+                  Text(
+                    'Connexion Internet indisponible',
+                    style: TextStyle(color: Colors.white, fontSize: 13),
+                  ),
+                ],
+              ),
+            ),
+          if (noGps)
+            Container(
+              height: 36,
+              color: Colors.red.shade700,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(Icons.location_off, size: 18, color: Colors.white),
+                  const SizedBox(width: 8),
+                  const Text(
+                    'Signal GPS indisponible',
+                    style: TextStyle(color: Colors.white, fontSize: 13),
+                  ),
+                  const SizedBox(width: 8),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTrackButton(Track track) {
+    final sessionState = _sessionManager.state;
+    final bool isCurrentTrack = _sessionManager.currentTrack?.id == track.id;
+    final bool hasActiveSession = sessionState != SessionState.idle;
+
+    // Cas 1 : Aucune session en cours -> Bouton Démarrer standard
+    if (!hasActiveSession) {
+      return ElevatedButton.icon(
+        onPressed: () => widget.onTrackSelected(track),
+        icon: const Icon(Icons.play_arrow),
+        label: const Text('Démarrer'),
+      );
+    }
+
+    // Cas 2 : C'est précisément ce parcours qui est dans la session
+    if (isCurrentTrack) {
+      switch (sessionState) {
+        case SessionState.preview:
+          return FilledButton.tonalIcon(
+            onPressed: () => widget.onTrackSelected(track),
+            icon: const Icon(Icons.map),
+            label: const Text('Voir sur la carte'),
+          );
+
+        case SessionState.active:
+          return ElevatedButton.icon(
+            onPressed: () {
+              _sessionManager.pauseSession();
+              setState(() {});
+            },
+            icon: const Icon(Icons.pause),
+            label: const Text('Pause'),
+          );
+
+        case SessionState.paused:
+          return ElevatedButton.icon(
+            onPressed: () {
+              _sessionManager.resumeSession();
+              setState(() {});
+            },
+            icon: const Icon(Icons.play_arrow),
+            label: const Text('Reprendre'),
+          );
+
+        case SessionState.completed:
+          return const Chip(
+            avatar: Icon(Icons.check, color: Colors.green),
+            label: Text('Terminé'),
+          );
+
+        case SessionState.idle:
+          break;
+      }
+    }
+
+    // Cas 3 : Une session tourne sur un AUTRE parcours -> Désactiver pour ce parcours
+    return OutlinedButton(
+      onPressed: null, // Bouton grisé
+      child: const Text('Session en cours'),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -52,6 +198,7 @@ class _TracksScreenState extends State<TracksScreen> {
       appBar: AppBar(
         centerTitle: true,
         title: Text('Parcours'),
+        bottom: _buildAppBarBottom(),
       ),
         body: _isLoading
             ? const Center(child: CircularProgressIndicator())
@@ -81,7 +228,7 @@ class _TracksScreenState extends State<TracksScreen> {
                       Padding(padding: EdgeInsets.all(16.0),
                       child: Row(mainAxisAlignment: MainAxisAlignment.end,
                         children: [
-                        ElevatedButton(onPressed: () => widget.onTrackSelected(track), child: Text('Démarrer')),
+                        _buildTrackButton(track),
                       ],),)
                     ],)
                     );
