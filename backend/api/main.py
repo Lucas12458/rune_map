@@ -1,7 +1,7 @@
 from fastapi import FastAPI,status
 from fastapi.responses import HTMLResponse
 from fastapi.middleware.cors import CORSMiddleware
-from api.routers import users,tracks,poi,track_poi,user_poi_interactions,user_track_progession
+from api.routers import users,tracks,poi,track_poi,user_poi_interactions,user_track_progession,auth
 import db.models
 
 
@@ -30,6 +30,7 @@ app.include_router(poi.router)
 app.include_router(track_poi.router)
 app.include_router(user_track_progession.router)
 app.include_router(user_poi_interactions.router)
+app.include_router(auth.router)
 
 @app.get("/", response_class=HTMLResponse)
 async def api_root():
