@@ -12,6 +12,7 @@ class LoginRequest(BaseModel):
 
 
 class TokenResponse(BaseModel):
+    id:int
     access_token: str
     token_type: str = "bearer"
 
@@ -69,4 +70,4 @@ def login(credentials: LoginRequest):
     }
     token = create_access_token(data=token_payload)
 
-    return TokenResponse(access_token=token)
+    return TokenResponse(id=user.id,access_token=token)
