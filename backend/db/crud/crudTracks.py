@@ -10,6 +10,7 @@ from db.models.tracks import Track
 
 def add_track(
     title: str,
+    reward_xp: int,
     start_wkt: str,
     end_wkt: str,
     description: str | None = None,
@@ -34,6 +35,7 @@ def add_track(
     track = Track(
         title=title,
         description=description,
+        reward_xp=reward_xp,
         start_point=WKTElement(start_wkt, srid=4326),
         end_point=WKTElement(end_wkt, srid=4326),
         route_geometry=WKTElement(route_wkt, srid=4326) if route_wkt else None,
@@ -88,6 +90,7 @@ def update_track(
     track_id: int,
     title: str | None = None,
     description: str | None = None,
+    reward_xp: int | None = None,
     start_wkt: str | None = None,
     end_wkt: str | None = None,
     route_wkt: str | None = None,
@@ -118,6 +121,8 @@ def update_track(
             track.title = title
         if description is not None:
             track.description = description
+        if reward_xp is not None:
+            track.reward_xp = reward_xp
         if start_wkt is not None:
             track.start_point = WKTElement(start_wkt, srid=4326)
         if end_wkt is not None:

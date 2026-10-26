@@ -17,6 +17,8 @@ class Track(Base):
     title: Mapped[str] = mapped_column(String(150), nullable=False)
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
 
+    reward_xp: Mapped[int] = mapped_column(Integer, nullable=False, default=100)
+
     start_point: Mapped[WKBElement | WKTElement] = mapped_column(
         Geography(geometry_type="POINT", srid=4326),
         nullable=False,

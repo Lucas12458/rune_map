@@ -24,6 +24,7 @@ class TrackCreate(BaseModel):
 
     title: str
     description: str | None = None
+    reward_xp: int = 100
     start_point: list[float]  # [longitude, latitude]
     end_point: list[float]  # [longitude, latitude]
     route_geometry: list[list[float]] | None = None  # [[lon, lat], ...]
@@ -62,6 +63,7 @@ class TrackUpdate(BaseModel):
 
     title: str | None = None
     description: str | None = None
+    reward_xp: int | None = None
     start_point: list[float] | None = None
     end_point: list[float] | None = None
     route_geometry: list[list[float]] | None = None
@@ -75,6 +77,7 @@ class TrackResponse(BaseModel):
     id: int
     title: str
     description: str | None
+    reward_xp: int
     start_point: list[float]  # [longitude, latitude]
     end_point: list[float]  # [longitude, latitude]
     route_geometry: list[list[float]] | None  # [[lon, lat], ...]
@@ -153,6 +156,7 @@ def create_track(track_data: TrackCreate):
     track = add_track(
         title=track_data.title,
         description=track_data.description,
+        reward_xp=track_data.reward_xp,
         start_wkt=start_wkt,
         end_wkt=end_wkt,
         route_wkt=route_wkt,
@@ -189,6 +193,7 @@ def edit_track(track_id: int, track_data: TrackUpdate):
         track_id=track_id,
         title=track_data.title,
         description=track_data.description,
+        reward_xp=track_data.reward_xp,
         start_wkt=start_wkt,
         end_wkt=end_wkt,
         route_wkt=route_wkt,
