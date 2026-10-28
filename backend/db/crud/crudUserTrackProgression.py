@@ -5,7 +5,7 @@ from db.models.userTrackProgression import UserTrackProgression
 
 
 # ============================================================================
-# CREATE / RECORD SESSION
+# CREATE / RECORD SESSION / START TRACK
 # ============================================================================
 
 def create_track_progression(
@@ -51,6 +51,58 @@ def create_track_progression(
         return progression
 
 
+def start_track_progression(user_id: int, track_id: int) -> UserTrackProgression:
+    """Start or reset a track progression for a user.
+
+    If a record already exists, it resets completion status to False, resets run metrics,
+    and updates the timestamp.
+    Otherwise, creates a new progression entry.
+
+    Args:
+        user_id: Identifier of the user.
+        track_id: Identifier of the track to start.
+
+    Returns:
+        The created or updated UserTrackProgression instance.
+    """
+    with SessionLocal() as session:
+        stmt = (
+            select(UserTrackProgression)
+            .where(
+                UserTrackProgression.user_id == user_id,
+                UserTrackProgression.track_id == track_id,
+            )
+            .order_by(UserTrackProgression.completed_at.desc())
+        )
+        progression = session.scalars(stmt).first()
+
+        now = datetime.now(timezone.utc)
+        if progression is None:
+            progression = UserTrackProgression(
+                user_id=user_id,
+                track_id=track_id,
+                completed=False,
+                duration_seconds=0,
+                distance_meters=0.0,
+                pellets_collected=0,
+                xp_earned=0,
+                completed_at=now,
+            )
+            session.add(progression)
+        else:
+            progression.completed = False
+            progression.completed_at = now
+            progression.duration_seconds = 0
+            progression.distance_meters = 0.0
+            progression.pellets_collected = 0
+            progression.xp_earned = 0
+
+        session.commit()
+        session.refresh(progression)
+        session.expunge(progression)
+        return progression
+
+
 # ============================================================================
 # READ
 # ============================================================================
@@ -66,6 +118,33 @@ def get_progression_by_id(progression_id: int) -> UserTrackProgression | None:
     """
     with SessionLocal() as session:
         stmt = select(UserTrackProgression).where(UserTrackProgression.id == progression_id)
+        progression = session.scalars(stmt).first()
+        if progression is not None:
+            session.expunge(progression)
+        return progression
+
+
+def get_track_progression(
+    user_id: int, track_id: int
+) -> UserTrackProgression | None:
+    """Retrieve progression for a specific user and track.
+
+    Args:
+        user_id: Identifier of the user.
+        track_id: Identifier of the track.
+
+    Returns:
+        The UserTrackProgression instance if found, None otherwise.
+    """
+    with SessionLocal() as session:
+        stmt = (
+            select(UserTrackProgression)
+            .where(
+                UserTrackProgression.user_id == user_id,
+                UserTrackProgression.track_id == track_id,
+            )
+            .order_by(UserTrackProgression.completed_at.desc())
+        )
         progression = session.scalars(stmt).first()
         if progression is not None:
             session.expunge(progression)
@@ -134,23 +213,92 @@ def get_user_track_best_time(user_id: int, track_id: int) -> int | None:
 
 
 # ============================================================================
+# UPDATE
+# ============================================================================
+
+def complete_track_progression(
+    user_id: int, track_id: int
+) -> UserTrackProgression | None:
+    """Mark a user's track progression as completed.
+
+    Args:
+        user_id: Identifier of the user.
+        track_id: Identifier of the track.
+
+    Returns:
+        The updated UserTrackProgression instance, or None if not found.
+    """
+    with SessionLocal() as session:
+        stmt = (
+            select(UserTrackProgression)
+            .where(
+                UserTrackProgression.user_id == user_id,
+                UserTrackProgression.track_id == track_id,
+            )
+            .order_by(UserTrackProgression.completed_at.desc())
+        )
+        progression = session.scalars(stmt).first()
+        if progression is None:
+            return None
+
+        progression.completed = True
+        session.commit()
+        session.refresh(progression)
+        session.expunge(progression)
+        return progression
+
+
+def update_track_progression_status(
+    user_id: int, track_id: int, is_completed: bool
+) -> UserTrackProgression | None:
+    """Explicitly update the completion status of a track progression.
+
+    Args:
+        user_id: Identifier of the user.
+        track_id: Identifier of the track.
+        is_completed: New completion status.
+
+    Returns:
+        The updated UserTrackProgression instance, or None if not found.
+    """
+    with SessionLocal() as session:
+        stmt = (
+            select(UserTrackProgression)
+            .where(
+                UserTrackProgression.user_id == user_id,
+                UserTrackProgression.track_id == track_id,
+            )
+            .order_by(UserTrackProgression.completed_at.desc())
+        )
+        progression = session.scalars(stmt).first()
+        if progression is None:
+            return None
+
+        progression.completed = is_completed
+        session.commit()
+        session.refresh(progression)
+        session.expunge(progression)
+        return progression
+
+
+# ============================================================================
 # DELETE
 # ============================================================================
 
-def delete_track_progression(progression_id: int, user_id: int) -> bool:
-    """Delete a specific run progression record ensuring user ownership.
+def delete_track_progression(user_id: int, track_id: int) -> bool:
+    """Delete a user's track progression record.
 
     Args:
-        progression_id: Identifier of the progression entry to delete.
-        user_id: Owner of the record.
+        user_id: Identifier of the user.
+        track_id: Identifier of the track.
 
     Returns:
-        True if deleted, False if not found.
+        True if the record was deleted, False if it was not found.
     """
     with SessionLocal() as session:
         stmt = select(UserTrackProgression).where(
-            UserTrackProgression.id == progression_id,
             UserTrackProgression.user_id == user_id,
+            UserTrackProgression.track_id == track_id,
         )
         progression = session.scalars(stmt).first()
         if progression is None:
