@@ -1,38 +1,20 @@
-from __future__ import annotations
-
-from typing import TYPE_CHECKING
-from datetime import datetime
-from sqlalchemy import String,Integer,Text,ForeignKey,Boolean,TIMESTAMP,UniqueConstraint,func
-from sqlalchemy.orm import Mapped, mapped_column,relationship
+from datetime import datetime, timezone
+from sqlalchemy import Column, Integer, Boolean, Float, String, DateTime, ForeignKey, UniqueConstraint
+from sqlalchemy.orm import relationship
 from db.core.database import Base
-
-
-if TYPE_CHECKING:
-    from db.models.users import User
-    from db.models.tracks import Track
-
 
 class UserTrackProgression(Base):
     __tablename__ = "user_track_progressions"
 
-    __table_args__ = (
-        UniqueConstraint("user_id", "track_id", name="unique_user_track"),
-    )
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    track_id = Column(Integer, ForeignKey("tracks.id", ondelete="CASCADE"), nullable=False)
+    completed = Column(Boolean, default=False, nullable=False)
+    duration_seconds = Column(Integer, nullable=False)
+    distance_meters = Column(Float, nullable=False)
+    pellets_collected = Column(Integer, default=0, nullable=False)
+    xp_earned = Column(Integer, default=0, nullable=False)
+    completed_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
 
-    id: Mapped[int] = mapped_column(primary_key=True)
-
-    is_completed: Mapped[bool] = mapped_column(Boolean)
-    
-    started_at: Mapped[datetime] = mapped_column(
-        TIMESTAMP, server_default=func.now(), nullable=False
-    )
-
-    user_id: Mapped[int] = mapped_column(
-        ForeignKey("users.id", ondelete="CASCADE"), nullable=False
-    )
-    track_id: Mapped[int] = mapped_column(
-        ForeignKey("tracks.id", ondelete="CASCADE"), nullable=False
-    )
-
-    user: Mapped[User] = relationship(back_populates="progressions")
-    track: Mapped[Track] = relationship(back_populates="user_progressions")
+    user = relationship("User", back_populates="track_progressions")
+    track = relationship("Track")

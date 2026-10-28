@@ -1,7 +1,10 @@
-from pydantic import BaseModel,EmailStr, Field
+from datetime import datetime
+
+from pydantic import BaseModel, ConfigDict,EmailStr, Field
 from fastapi import APIRouter,HTTPException,Response,status,Depends
 from sqlalchemy.exc import IntegrityError
 from api.utils.security import get_current_user
+from db.crud.crudUserAchievement import get_user_achievement_ids, get_user_achievements
 from db.models.users import User
 
 from db.crud.crudUsers import (
@@ -37,6 +40,18 @@ class UserPublicResponse(BaseModel):
     level: int
 
     model_config = {"from_attributes": True}
+
+
+class AchievementResponse(BaseModel):
+    id: int
+    achievement_id: str
+    unlocked_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class AchievementIdsResponse(BaseModel):
+    unlocked_ids: list[str]
 
 
 router = APIRouter(tags=["Users"])
@@ -88,6 +103,22 @@ def remove_my_account(current_user: User = Depends(get_current_user)):
             detail="Utilisateur introuvable.",
         )
     return None
+@router.get("/users/me/achievements", response_model=list[AchievementResponse])
+def read_my_achievements(
+    current_user: User = Depends(get_current_user),
+):
+    """Renvoie la liste complète des succès débloqués avec leurs dates."""
+    return get_user_achievements(user_id=current_user.id)
+
+
+@router.get("/users/me/achievements/ids", response_model=AchievementIdsResponse)
+def read_my_achievement_ids(
+    current_user: User = Depends(get_current_user),
+):
+    """Renvoie uniquement les identifiants uniques (payload léger pour Flutter)."""
+    ids = get_user_achievement_ids(user_id=current_user.id)
+    return AchievementIdsResponse(unlocked_ids=ids)
+
 
 @router.get("/users/{id}", response_model=UserPublicResponse, status_code=status.HTTP_200_OK)
 def get_public_profile(id: int):
@@ -99,3 +130,5 @@ def get_public_profile(id: int):
             detail="Utilisateur introuvable.",
         )
     return user
+
+

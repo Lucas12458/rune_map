@@ -20,5 +20,5 @@ class User(Base):
     level: Mapped[int] = mapped_column(Integer)
 
     progressions: Mapped[list[UserTrackProgression]] = relationship("UserTrackProgression",back_populates="user", cascade="all, delete-orphan")
-
+    achievements = relationship("UserAchievement", back_populates="user", cascade="all, delete-orphan")
     poi_interactions: Mapped[list[UserPoiInteraction]] = relationship("UserPoiInteraction",back_populates="user", cascade="all, delete-orphan")
