@@ -1,10 +1,18 @@
-from datetime import datetime
+from datetime import datetime, timezone
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 from fastapi import APIRouter, HTTPException, Response, status, Depends
 from sqlalchemy.exc import IntegrityError
 from api.utils.security import get_current_user
-from db.crud.crudUserAchievement import get_user_achievement_ids, get_user_achievements
+from db.crud.crudUserAchievement import (
+    bulk_unlock_achievements,
+    delete_user_achievement,
+    get_user_achievement,
+    get_user_achievement_ids,
+    get_user_achievements,
+    has_unlocked_achievement,
+    unlock_achievement,
+)
 from db.models.users import User
 
 from db.crud.crudUsers import (
@@ -47,6 +55,19 @@ class UserPublicResponse(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class AchievementUnlock(BaseModel):
+    """Payload to unlock a single achievement."""
+
+    achievement_id: str
+    unlocked_at: datetime | None = None
+
+
+class AchievementBulkUnlock(BaseModel):
+    """Payload to bulk unlock multiple achievements."""
+
+    achievements: list[AchievementUnlock]
+
+
 class AchievementResponse(BaseModel):
     id: int
     achievement_id: str
@@ -59,8 +80,17 @@ class AchievementIdsResponse(BaseModel):
     unlocked_ids: list[str]
 
 
+class AchievementCheckResponse(BaseModel):
+    achievement_id: str
+    unlocked: bool
+
+
 router = APIRouter(tags=["Users"])
 
+
+# ============================================================================
+# CURRENT USER PROFILE (ME)
+# ============================================================================
 
 @router.get("/users/me", response_model=UserResponse, status_code=status.HTTP_200_OK)
 def get_my_profile(current_user: User = Depends(get_current_user)):
@@ -111,7 +141,57 @@ def remove_my_account(current_user: User = Depends(get_current_user)):
     return None
 
 
-@router.get("/users/me/achievements", response_model=list[AchievementResponse])
+# ============================================================================
+# CURRENT USER ACHIEVEMENTS (ME)
+# ============================================================================
+
+@router.post(
+    "/users/me/achievements",
+    response_model=AchievementResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Unlock an achievement for current user",
+)
+def unlock_my_achievement(
+    payload: AchievementUnlock,
+    current_user: User = Depends(get_current_user),
+):
+    """Unlock an achievement for the authenticated player."""
+    achievement = unlock_achievement(
+        user_id=current_user.id,
+        achievement_id=payload.achievement_id,
+        unlocked_at=payload.unlocked_at,
+    )
+    return achievement
+
+
+@router.post(
+    "/users/me/achievements/bulk",
+    response_model=list[AchievementResponse],
+    status_code=status.HTTP_201_CREATED,
+    summary="Bulk unlock achievements for current user",
+)
+def bulk_unlock_my_achievements(
+    payload: AchievementBulkUnlock,
+    current_user: User = Depends(get_current_user),
+):
+    """Bulk unlock multiple achievements for the authenticated player."""
+    now = datetime.now(timezone.utc)
+    tuples = [
+        (item.achievement_id, item.unlocked_at or now)
+        for item in payload.achievements
+    ]
+    return bulk_unlock_achievements(
+        user_id=current_user.id,
+        achievements_data=tuples,
+    )
+
+
+@router.get(
+    "/users/me/achievements",
+    response_model=list[AchievementResponse],
+    status_code=status.HTTP_200_OK,
+    summary="List all unlocked achievements for current user",
+)
 def read_my_achievements(
     current_user: User = Depends(get_current_user),
 ):
@@ -119,7 +199,12 @@ def read_my_achievements(
     return get_user_achievements(user_id=current_user.id)
 
 
-@router.get("/users/me/achievements/ids", response_model=AchievementIdsResponse)
+@router.get(
+    "/users/me/achievements/ids",
+    response_model=AchievementIdsResponse,
+    status_code=status.HTTP_200_OK,
+    summary="List unlocked achievement IDs for current user",
+)
 def read_my_achievement_ids(
     current_user: User = Depends(get_current_user),
 ):
@@ -127,6 +212,76 @@ def read_my_achievement_ids(
     ids = get_user_achievement_ids(user_id=current_user.id)
     return AchievementIdsResponse(unlocked_ids=ids)
 
+
+@router.get(
+    "/users/me/achievements/{achievement_id}",
+    response_model=AchievementResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Get details of a specific unlocked achievement",
+)
+def read_my_achievement(
+    achievement_id: str,
+    current_user: User = Depends(get_current_user),
+):
+    """Retrieve details of a specific unlocked achievement for the authenticated player."""
+    achievement = get_user_achievement(
+        user_id=current_user.id,
+        achievement_id=achievement_id,
+    )
+    if achievement is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Achievement not unlocked.",
+        )
+    return achievement
+
+
+@router.get(
+    "/users/me/achievements/{achievement_id}/check",
+    response_model=AchievementCheckResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Check if an achievement is unlocked",
+)
+def check_my_achievement(
+    achievement_id: str,
+    current_user: User = Depends(get_current_user),
+):
+    """Check whether the authenticated player has unlocked a specific achievement."""
+    unlocked = has_unlocked_achievement(
+        user_id=current_user.id,
+        achievement_id=achievement_id,
+    )
+    return AchievementCheckResponse(
+        achievement_id=achievement_id,
+        unlocked=unlocked,
+    )
+
+
+@router.delete(
+    "/users/me/achievements/{achievement_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Delete an unlocked achievement record",
+)
+def remove_my_achievement(
+    achievement_id: str,
+    current_user: User = Depends(get_current_user),
+):
+    """Delete an unlocked achievement record for the authenticated player."""
+    deleted = delete_user_achievement(
+        user_id=current_user.id,
+        achievement_id=achievement_id,
+    )
+    if not deleted:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Achievement not found.",
+        )
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+# ============================================================================
+# PUBLIC USER PROFILES & ACHIEVEMENTS
+# ============================================================================
 
 @router.get("/users/{id}", response_model=UserPublicResponse, status_code=status.HTTP_200_OK)
 def get_public_profile(id: int):
@@ -138,3 +293,20 @@ def get_public_profile(id: int):
             detail="User not found.",
         )
     return user
+
+
+@router.get(
+    "/users/{id}/achievements",
+    response_model=list[AchievementResponse],
+    status_code=status.HTTP_200_OK,
+    summary="List unlocked achievements for a specific player",
+)
+def read_user_achievements(id: int):
+    """Retrieve the list of unlocked achievements for a specific player."""
+    user = select_user(id)
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="User not found.",
+        )
+    return get_user_achievements(user_id=id)
