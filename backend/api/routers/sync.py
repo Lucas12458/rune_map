@@ -1,5 +1,5 @@
 from datetime import datetime
-from fastapi import APIRouter, Depends, HTTPException,status
+from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 
@@ -8,6 +8,7 @@ from db.core.database import SessionLocal
 from db.crud.crudUserAchievement import bulk_unlock_achievements
 from db.crud.crudUserTrackProgression import create_track_progression
 from db.models.users import User
+
 
 class SessionSyncItem(BaseModel):
     track_id: int
@@ -18,13 +19,16 @@ class SessionSyncItem(BaseModel):
     xp_earned: int = Field(default=0, ge=0)
     completed_at: datetime
 
+
 class AchievementSyncItem(BaseModel):
     achievement_id: str
     unlocked_at: datetime
 
+
 class SyncPayload(BaseModel):
     sessions: list[SessionSyncItem] = []
     achievements: list[AchievementSyncItem] = []
+
 
 class SyncResponse(BaseModel):
     synced_sessions: int
@@ -40,9 +44,9 @@ def sync_player_data(
     payload: SyncPayload,
     current_user: User = Depends(get_current_user),
 ):
-    """Enregistre les parcours et succès hors-ligne et met à jour l'XP globale."""
+    """Record offline track sessions and achievements, and update overall player XP."""
     try:
-        # 1. Enregistrement des sessions de parcours
+        # 1. Record track progression sessions
         sessions_added = 0
         total_xp_from_sessions = 0
 
@@ -60,7 +64,7 @@ def sync_player_data(
             total_xp_from_sessions += session_item.xp_earned
             sessions_added += 1
 
-        # 2. Déblocage groupé des succès (les doublons sont filtrés par bulk_unlock_achievements)
+        # 2. Bulk unlock achievements (duplicates are filtered by bulk_unlock_achievements)
         achievements_tuples = [
             (a.achievement_id, a.unlocked_at) for a in payload.achievements
         ]
@@ -69,7 +73,7 @@ def sync_player_data(
             achievements_data=achievements_tuples,
         )
 
-        # 3. Mise à jour de l'XP sur le profil utilisateur
+        # 3. Update XP on the user profile
         updated_total_xp = current_user.xp
         if total_xp_from_sessions > 0:
             with SessionLocal() as session:
@@ -95,5 +99,5 @@ def sync_player_data(
     except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Erreur durant la synchronisation : {str(e)}",
-        )    
+            detail=f"Error during synchronization: {str(e)}",
+        )

@@ -11,7 +11,18 @@ def add_user(
     xp: int = 0,
     level: int = 1,
 ) -> User:
-    """Crée un utilisateur avec son mot de passe haché et ses stats initiales."""
+    """Create a user with hashed password and initial stats.
+
+    Args:
+        username: Desired username.
+        email: User email address.
+        password_hash: Securely hashed password.
+        xp: Initial experience points (defaults to 0).
+        level: Initial user level (defaults to 1).
+
+    Returns:
+        The newly created User instance.
+    """
     user = User(
         username=username,
         email=email.lower(),
@@ -23,13 +34,20 @@ def add_user(
         session.add(user)
         session.commit()
         session.refresh(user)
-        # Force le chargement des attributs avant fermeture de la session
+        # Eagerly load attributes before closing the session
         _ = (user.id, user.username, user.email, user.xp, user.level)
         return user
 
 
 def select_user(id: int) -> User | None:
-    """Récupère un utilisateur par son identifiant unique."""
+    """Retrieve a user by their unique identifier.
+
+    Args:
+        id: Unique user identifier.
+
+    Returns:
+        The User instance if found, None otherwise.
+    """
     with SessionLocal() as session:
         user = session.get(User, id)
         if user is not None:
@@ -38,7 +56,14 @@ def select_user(id: int) -> User | None:
 
 
 def select_user_by_email(email: str) -> User | None:
-    """Trouve un utilisateur via son adresse email (insensible à la casse)."""
+    """Find a user by email address (case-insensitive).
+
+    Args:
+        email: Email address to search for.
+
+    Returns:
+        The User instance if found, None otherwise.
+    """
     with SessionLocal() as session:
         stmt = select(User).where(User.email == email.lower())
         user = session.scalars(stmt).first()
@@ -48,7 +73,15 @@ def select_user_by_email(email: str) -> User | None:
 
 
 def select_user_by_email_or_username(email: str, username: str) -> User | None:
-    """Vérifie l'existence d'un compte partageant soit le même email, soit le même pseudo."""
+    """Check for an existing account sharing either the same email or username.
+
+    Args:
+        email: Email address to check.
+        username: Username to check.
+
+    Returns:
+        The User instance if found, None otherwise.
+    """
     with SessionLocal() as session:
         stmt = select(User).where(
             or_(
@@ -63,7 +96,15 @@ def select_user_by_email_or_username(email: str, username: str) -> User | None:
 
 
 def update_user(id: int, **fields) -> User | None:
-    """Met à jour partiellement les attributs autorisés d'un profil."""
+    """Partially update allowed attributes of a user profile.
+
+    Args:
+        id: Identifier of the user to update.
+        **fields: Keyword arguments of fields to update ('username', 'email', 'xp', 'level').
+
+    Returns:
+        The updated User instance, or None if the user does not exist.
+    """
     allowed_fields = {"username", "email", "xp", "level"}
 
     with SessionLocal() as session:
@@ -88,7 +129,14 @@ def update_user(id: int, **fields) -> User | None:
 
 
 def delete_user(id: int) -> bool:
-    """Supprime un utilisateur. Retourne True si l'opération a réussi, False si l'utilisateur n'existait pas."""
+    """Delete a user by identifier.
+
+    Args:
+        id: Identifier of the user to delete.
+
+    Returns:
+        True if the operation succeeded, False if the user was not found.
+    """
     with SessionLocal() as session:
         user = session.get(User, id)
         if user is None:

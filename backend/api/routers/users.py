@@ -1,7 +1,7 @@
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict,EmailStr, Field
-from fastapi import APIRouter,HTTPException,Response,status,Depends
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from fastapi import APIRouter, HTTPException, Response, status, Depends
 from sqlalchemy.exc import IntegrityError
 from api.utils.security import get_current_user
 from db.crud.crudUserAchievement import get_user_achievement_ids, get_user_achievements
@@ -13,12 +13,15 @@ from db.crud.crudUsers import (
     select_user,
     update_user,
 )
+
+
 class UserCreate(BaseModel):
     username: str
     email: EmailStr
-    password: str = Field(min_length=8, max_length=64, description="Mot de passe robuste (min 8 caractères)")
+    password: str = Field(min_length=8, max_length=64, description="Strong password (min 8 characters)")
     xp: int | None = None
     level: int | None = None
+
 
 class UserUpdate(BaseModel):
     username: str | None = Field(default=None, min_length=3, max_length=30)
@@ -26,12 +29,14 @@ class UserUpdate(BaseModel):
     xp: int | None = Field(default=None, ge=0)
     level: int | None = Field(default=None, ge=1)
 
+
 class UserResponse(BaseModel):
     id: int
     username: str
     email: EmailStr
 
     model_config = {"from_attributes": True}
+
 
 class UserPublicResponse(BaseModel):
     id: int
@@ -56,9 +61,10 @@ class AchievementIdsResponse(BaseModel):
 
 router = APIRouter(tags=["Users"])
 
+
 @router.get("/users/me", response_model=UserResponse, status_code=status.HTTP_200_OK)
 def get_my_profile(current_user: User = Depends(get_current_user)):
-    """Récupère le profil du joueur actuellement connecté."""
+    """Retrieve the profile of the currently authenticated player."""
     return current_user
 
 
@@ -67,13 +73,13 @@ def update_my_profile(
     user_data: UserUpdate,
     current_user: User = Depends(get_current_user),
 ):
-    """Met à jour partiellement le profil du joueur connecté."""
+    """Partially update the authenticated player's profile."""
     update_dict = user_data.model_dump(exclude_unset=True)
 
     if not update_dict:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Aucune donnée fournie pour la mise à jour.",
+            detail="No data provided for update.",
         )
 
     try:
@@ -81,13 +87,13 @@ def update_my_profile(
     except IntegrityError:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="Ce nom d'utilisateur ou cet email est déjà utilisé.",
+            detail="This username or email is already in use.",
         )
 
     if not user:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Utilisateur introuvable.",
+            detail="User not found.",
         )
 
     return user
@@ -95,19 +101,21 @@ def update_my_profile(
 
 @router.delete("/users/me", status_code=status.HTTP_204_NO_CONTENT)
 def remove_my_account(current_user: User = Depends(get_current_user)):
-    """Supprime définitivement le compte du joueur connecté."""
+    """Permanently delete the authenticated player's account."""
     is_deleted = delete_user(current_user.id)
     if not is_deleted:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Utilisateur introuvable.",
+            detail="User not found.",
         )
     return None
+
+
 @router.get("/users/me/achievements", response_model=list[AchievementResponse])
 def read_my_achievements(
     current_user: User = Depends(get_current_user),
 ):
-    """Renvoie la liste complète des succès débloqués avec leurs dates."""
+    """Return the complete list of unlocked achievements with their unlock timestamps."""
     return get_user_achievements(user_id=current_user.id)
 
 
@@ -115,20 +123,18 @@ def read_my_achievements(
 def read_my_achievement_ids(
     current_user: User = Depends(get_current_user),
 ):
-    """Renvoie uniquement les identifiants uniques (payload léger pour Flutter)."""
+    """Return only unique unlocked achievement identifiers (lightweight payload for client)."""
     ids = get_user_achievement_ids(user_id=current_user.id)
     return AchievementIdsResponse(unlocked_ids=ids)
 
 
 @router.get("/users/{id}", response_model=UserPublicResponse, status_code=status.HTTP_200_OK)
 def get_public_profile(id: int):
-    """Consulte le profil public d'un autre joueur (sans email)."""
+    """Retrieve the public profile of another player (without email)."""
     user = select_user(id)
     if not user:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Utilisateur introuvable.",
+            detail="User not found.",
         )
     return user
-
-
