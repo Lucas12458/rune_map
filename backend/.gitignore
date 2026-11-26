@@ -20,6 +20,6 @@ Thumbs.db
 .idea/
 .vscode/
 
-# Spécifique à ton organisation locale
+#Autres
 docker-compose.*
 import_gpx.py
