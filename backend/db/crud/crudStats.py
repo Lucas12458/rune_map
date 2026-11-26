@@ -26,23 +26,29 @@ def sync_user_stats(
     with SessionLocal() as session:
         stats = session.get(UserStats, user_id)
         if stats is None:
-            stats = UserStats(user_id=user_id)
+            stats = UserStats(
+                user_id=user_id,
+                total_completed_tracks=0,
+                total_distance_meters=0.0,
+                total_pellets_eaten=0,
+                total_enemies_killed=0,
+            )
             session.add(stats)
 
         stats.total_completed_tracks = max(
-            stats.total_completed_tracks,
+            stats.total_completed_tracks or 0,
             total_completed_tracks,
         )
         stats.total_distance_meters = max(
-            stats.total_distance_meters,
+            stats.total_distance_meters or 0.0,
             total_distance_meters,
         )
         stats.total_pellets_eaten = max(
-            stats.total_pellets_eaten,
+            stats.total_pellets_eaten or 0,
             total_pellets_eaten,
         )
         stats.total_enemies_killed = max(
-            stats.total_enemies_killed,
+            stats.total_enemies_killed or 0,
             total_enemies_killed,
         )
         stats.updated_at = datetime.now(timezone.utc)
