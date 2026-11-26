@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
-from utils.security import get_current_user
+from api.utils.security import get_current_user
 from db.crud.crudStats import get_or_create_user_stats, sync_user_stats
 
 router = APIRouter(tags=["Stats"])
