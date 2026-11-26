@@ -21,5 +21,4 @@ Thumbs.db
 .vscode/
 
 #Autres
-docker-compose.*
-import_gpx.py
+docker-compose.dev.yml
