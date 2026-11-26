@@ -1,7 +1,7 @@
 from fastapi import FastAPI,status
 from fastapi.responses import HTMLResponse
 from fastapi.middleware.cors import CORSMiddleware
-from api.routers import users,tracks,poi,track_poi,user_poi_interactions,user_track_progession,auth
+from api.routers import users,tracks,poi,track_poi,user_poi_interactions,user_track_progession,auth,stats
 import db.models
 
 
@@ -10,7 +10,7 @@ description = """"""
 
 
 app = FastAPI(
-    title="Pac Map API",
+    title="RuneMap API",
     description=description,
 )
 
@@ -30,7 +30,9 @@ app.include_router(poi.router)
 app.include_router(track_poi.router)
 app.include_router(user_track_progession.router)
 app.include_router(user_poi_interactions.router)
+app.include_router(stats.router)
 app.include_router(auth.router)
+
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -39,7 +41,7 @@ async def api_root():
     Renders a simple HTML landing page for the API.
     Provides links to the frontend and the API documentation.
     """
-    api_title = "PacMap API"
+    api_title = "RuneMap API"
     api_version = "1.0.0"
 
     html_content = f"""
