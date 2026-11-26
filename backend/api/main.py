@@ -66,7 +66,7 @@ async def api_root():
     <body>
         <div class="container">
             <h1>Welcome to {api_title}</h1>
-            <p>Version {api_version} - PacMap app API</p>
+            <p>Version {api_version} - RuneMap app API</p>
             <div>
                 <a href="/docs" class="btn btn-secondary">API Documentation</a>
             </div>
