@@ -126,9 +126,16 @@ flutter pub get
 flutter run --dart-define-from-file=env.json
 ```
 
-#### 4. Build the Release APK
+#### 4. Build the APK
 ```bash
 flutter build apk --release --dart-define-from-file=env.json
+flutter build apk --debug --dart-define-from-file=env.json
 ```
-The signed release package is generated at build/app/outputs/flutter-apk/app-release.apk.
+The packages are generated at build/app/outputs/flutter-apk/
+
+
+## Credits & Assets
+
+* **Map & Navigation Icons:** [Untitled UI Free Icons](https://www.untitledui.com/free-icons) (MIT License)
+* **UI Elements:** [Holo UI by Wenrexa](https://wenrexa.itch.io/holoui)
 
