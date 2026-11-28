@@ -45,16 +45,44 @@ class MapGameController extends ChangeNotifier {
   List<Enemy> activeEnemies = [];
   dynamic currentTrack;
 
+  ll.LatLng? _lastPlayerPos;
+  ll.LatLng? _lastSpawnCenter;
+
   void initEnemies(ll.LatLng center) {
-    activeEnemies = GeoUtils.generateEnemies(center);
+    _lastSpawnCenter = center;
+    _lastPlayerPos = center;
+    activeEnemies = GeoUtils.generateEnemies(center, maxRadiusMeters: 200.0);
     layerManager.displayEnemies(activeEnemies);
     notifyListeners();
   }
 
-  void updateEnemiesAroundPlayer(ll.LatLng playerPos, {int targetCount = 15, double maxRadiusMeters = 500.0}) {
+  void updateEnemiesAroundPlayer(ll.LatLng playerPos, {int targetCount = 15, double maxRadiusMeters = 200.0}) {
+    _lastPlayerPos = playerPos;
+
     if (activeEnemies.isEmpty) {
       initEnemies(playerPos);
       return;
+    }
+
+    if (_lastSpawnCenter != null) {
+      final moveDistance = Geolocator.distanceBetween(
+        _lastSpawnCenter!.latitude,
+        _lastSpawnCenter!.longitude,
+        playerPos.latitude,
+        playerPos.longitude,
+      );
+      if (moveDistance > 50.0) {
+        _lastSpawnCenter = playerPos;
+        activeEnemies.removeWhere((enemy) {
+          final distance = Geolocator.distanceBetween(
+            playerPos.latitude,
+            playerPos.longitude,
+            enemy.position.latitude,
+            enemy.position.longitude,
+          );
+          return distance > maxRadiusMeters;
+        });
+      }
     }
 
     final initialCount = activeEnemies.length;
@@ -77,7 +105,7 @@ class MapGameController extends ChangeNotifier {
       const distance = ll.Distance();
 
       for (int i = 0; i < needed; i++) {
-        final double radius = 30.0 + random.nextDouble() * (maxRadiusMeters - 30.0);
+        final double radius = 20.0 + random.nextDouble() * (maxRadiusMeters - 20.0);
         final double bearing = random.nextDouble() * 360.0;
         final ll.LatLng pos = distance.offset(playerPos, radius, bearing);
         final EnemyType type = EnemyType.values[random.nextInt(EnemyType.values.length)];
@@ -111,6 +139,7 @@ class MapGameController extends ChangeNotifier {
         activeEnemies.remove(enemy);
         layerManager.updateEnemies(activeEnemies);
         notifyListeners();
+        _scheduleDelayedRespawn();
         return enemy;
       }
     }
@@ -121,18 +150,27 @@ class MapGameController extends ChangeNotifier {
     activeEnemies.remove(enemy);
     layerManager.updateEnemies(activeEnemies);
     notifyListeners();
+    _scheduleDelayedRespawn();
+  }
+
+  void _scheduleDelayedRespawn() {
+    Future.delayed(const Duration(seconds: 35), () {
+      if (_lastPlayerPos != null) {
+        spawnEnemyNear(_lastPlayerPos!);
+      }
+    });
   }
 
   Enemy spawnEnemyNear(ll.LatLng playerPos) {
     final random = math.Random();
     const distance = ll.Distance();
-    final double radius = 8.0 + random.nextDouble() * 5.0; // 8 à 13 mètres
+    final double radius = 20.0 + random.nextDouble() * 100.0; // 20 à 120 mètres
     final double bearing = random.nextDouble() * 360.0;
     final pos = distance.offset(playerPos, radius, bearing);
     final type = EnemyType.values[random.nextInt(EnemyType.values.length)];
 
     final enemy = Enemy(
-      id: 'debug_enemy_${DateTime.now().millisecondsSinceEpoch}',
+      id: 'enemy_respawn_${DateTime.now().millisecondsSinceEpoch}',
       type: type,
       position: pos,
     );
@@ -156,11 +194,9 @@ class MapGameController extends ChangeNotifier {
     required this.profileManager,
   });
 
-  LatLng? _lastPlayerPos;
-
   void updateAutoTrackingMode(Position position, [LatLng? playerPos]) {
     final pos = playerPos ?? LatLng(position.latitude, position.longitude);
-    _lastPlayerPos = pos;
+    _lastPlayerPos = ll.LatLng(pos.latitude, pos.longitude);
     if (sessionManager.state != SessionState.active) return;
 
     // Vitesse rapportée par le GPS (>= 0)
@@ -327,7 +363,7 @@ class MapGameController extends ChangeNotifier {
     double? zoom,
   }) async {
     try {
-      final targetPos = position ?? _lastPlayerPos;
+      final targetPos = position ?? (_lastPlayerPos != null ? LatLng(_lastPlayerPos!.latitude, _lastPlayerPos!.longitude) : null);
       if (targetPos == null) return;
 
       final double clampedTilt = tilt.clamp(0.0, 60.0);

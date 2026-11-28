@@ -80,13 +80,48 @@ class ProfileManager extends ChangeNotifier {
         }
       }
 
-      // Synchronise également les statistiques de terrain (tracks, distance, pellets, enemies)
-      await _apiService.syncMyStats(
-        totalCompletedTracks: _totalCompletedTracks,
-        totalDistanceMeters: _totalDistanceMeters,
-        totalPelletsEaten: _totalPelletsEaten,
-        totalEnemiesKilled: _totalEnemiesKilled,
-      );
+      // Récupère et synchronise les statistiques de terrain depuis le serveur
+      final remoteStats = await _apiService.getMyStats();
+      final prefs = await SharedPreferences.getInstance();
+
+      if (remoteStats != null) {
+        final remoteCompletedTracks = remoteStats['total_completed_tracks'] as int? ?? 0;
+        final remoteDistanceMeters = (remoteStats['total_distance_meters'] as num?)?.toDouble() ?? 0.0;
+        final remotePelletsEaten = remoteStats['total_pellets_eaten'] as int? ?? 0;
+        final remoteEnemiesKilled = remoteStats['total_enemies_killed'] as int? ?? 0;
+
+        // Si le serveur a des stats plus avancées, on les adopte en local
+        if (remoteCompletedTracks > _totalCompletedTracks ||
+            remoteDistanceMeters > _totalDistanceMeters ||
+            remotePelletsEaten > _totalPelletsEaten ||
+            remoteEnemiesKilled > _totalEnemiesKilled) {
+          _totalCompletedTracks = remoteCompletedTracks;
+          _totalDistanceMeters = remoteDistanceMeters;
+          _totalPelletsEaten = remotePelletsEaten;
+          _totalEnemiesKilled = remoteEnemiesKilled;
+
+          await prefs.setInt('total_completed_tracks', _totalCompletedTracks);
+          await prefs.setDouble('total_distance_meters', _totalDistanceMeters);
+          await prefs.setInt('total_pellets_eaten', _totalPelletsEaten);
+          await prefs.setInt('total_enemies_killed', _totalEnemiesKilled);
+          notifyListeners();
+        } else {
+          // Sinon, on pousse les stats locales vers le serveur
+          await _apiService.syncMyStats(
+            totalCompletedTracks: _totalCompletedTracks,
+            totalDistanceMeters: _totalDistanceMeters,
+            totalPelletsEaten: _totalPelletsEaten,
+            totalEnemiesKilled: _totalEnemiesKilled,
+          );
+        }
+      } else {
+        await _apiService.syncMyStats(
+          totalCompletedTracks: _totalCompletedTracks,
+          totalDistanceMeters: _totalDistanceMeters,
+          totalPelletsEaten: _totalPelletsEaten,
+          totalEnemiesKilled: _totalEnemiesKilled,
+        );
+      }
     } catch (_) {
       // Échec silencieux si pas de réseau
     }
@@ -162,6 +197,52 @@ class ProfileManager extends ChangeNotifier {
       return '${totalDistanceMeters.round()} m';
     }
     return '${(totalDistanceMeters / 1000).toStringAsFixed(2)} km';
+  }
+
+  /// Enregistre un parcours terminé et met à jour les statistiques en temps réel
+  Future<void> recordCompletedTrack(double sessionDistanceMeters, int sessionPelletsEaten) async {
+    _totalCompletedTracks++;
+    _totalDistanceMeters += sessionDistanceMeters;
+    _totalPelletsEaten += sessionPelletsEaten;
+
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt('total_completed_tracks', _totalCompletedTracks);
+    await prefs.setDouble('total_distance_meters', _totalDistanceMeters);
+    await prefs.setInt('total_pellets_eaten', _totalPelletsEaten);
+
+    notifyListeners();
+
+    if (await _apiService.isAuthenticated()) {
+      try {
+        await _apiService.syncMyStats(
+          totalCompletedTracks: _totalCompletedTracks,
+          totalDistanceMeters: _totalDistanceMeters,
+          totalPelletsEaten: _totalPelletsEaten,
+          totalEnemiesKilled: _totalEnemiesKilled,
+        );
+      } catch (_) {}
+    }
+  }
+
+  /// Enregistre un ennemi vaincu et met à jour les statistiques en temps réel
+  Future<void> recordEnemyKilled() async {
+    _totalEnemiesKilled++;
+
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt('total_enemies_killed', _totalEnemiesKilled);
+
+    notifyListeners();
+
+    if (await _apiService.isAuthenticated()) {
+      try {
+        await _apiService.syncMyStats(
+          totalCompletedTracks: _totalCompletedTracks,
+          totalDistanceMeters: _totalDistanceMeters,
+          totalPelletsEaten: _totalPelletsEaten,
+          totalEnemiesKilled: _totalEnemiesKilled,
+        );
+      } catch (_) {}
+    }
   }
 
 }

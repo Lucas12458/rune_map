@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'dart:ui';
+import 'package:flame/flame.dart';
 import 'package:flame/game.dart';
 import 'package:flame/widgets.dart';
 import 'package:flutter/material.dart';
@@ -16,7 +17,7 @@ class BattleScreen extends StatefulWidget {
 
 class _BattleScreenState extends State<BattleScreen> {
   late final SpiritBattleGame _game;
-  late final Future<FragmentProgram?> _shaderFuture;
+  late final Future<void> _initFuture;
 
   // Cache statique pour éviter de recompiler les shaders à chaque combat
   static final Map<String, Future<FragmentProgram>> _programCache = {};
@@ -48,9 +49,12 @@ class _BattleScreenState extends State<BattleScreen> {
       EnemyType.fire => 'assets/shaders/fire.frag',
     };
 
-    _shaderFuture = shaderPath != null
-        ? _loadProgram(shaderPath)
-        : Future.value(null);
+    final shaderFuture = _loadProgram(shaderPath);
+
+    _initFuture = Future.wait([
+      shaderFuture,
+      Flame.images.loadAll(['Button_Normal.png', 'Button_Active.png']),
+    ]);
   }
 
   @override
@@ -58,114 +62,123 @@ class _BattleScreenState extends State<BattleScreen> {
     const double buttonWidth = 114.0;
     const double assetAspectRatio = 3;
 
-    return Scaffold(
-      backgroundColor: Colors.black,
-      body: Stack(
-        children: [
-          // 1. Jeu 3D + HUD (instancié une seule fois dans initState)
-          GameWidget<SpiritBattleGame>(
-            game: _game,
-            overlayBuilderMap: {
-              'hud': (context, activeGame) {
-                return SafeArea(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16.0),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 24.0,
-                            vertical: 16.0,
-                          ),
-                          child: ValueListenableBuilder<int>(
-                            valueListenable: activeGame.enemyHp,
-                            builder: (context, hp, child) {
-                              return Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(
-                                    mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
+    return FutureBuilder(
+      future: _initFuture,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const Scaffold(
+            backgroundColor: Colors.black,
+            body: Center(
+              child: CircularProgressIndicator(color: Colors.white),
+            ),
+          );
+        }
+
+        final data = snapshot.data as List?;
+        final shaderProgram = data?[0] as FragmentProgram?;
+
+        return Scaffold(
+          backgroundColor: Colors.black,
+          body: Stack(
+            children: [
+              // 1. Jeu 3D + HUD (instancié une seule fois dans initState)
+              GameWidget<SpiritBattleGame>(
+                game: _game,
+                overlayBuilderMap: {
+                  'hud': (context, activeGame) {
+                    return SafeArea(
+                      child: Padding(
+                        padding: const EdgeInsets.all(16.0),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 24.0,
+                                vertical: 16.0,
+                              ),
+                              child: ValueListenableBuilder<int>(
+                                valueListenable: activeGame.enemyHp,
+                                builder: (context, hp, child) {
+                                  return Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
-                                      const Text(
-                                        'PV',
-                                        style: TextStyle(
-                                          color: Colors.white70,
-                                          fontWeight: FontWeight.bold,
-                                        ),
+                                      Row(
+                                        mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                        children: [
+                                          const Text(
+                                            'PV',
+                                            style: TextStyle(
+                                              color: Colors.white70,
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                          ),
+                                          Text(
+                                            '$hp / 100',
+                                            style: const TextStyle(
+                                              color: Colors.white,
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                          ),
+                                        ],
                                       ),
-                                      Text(
-                                        '$hp / 100',
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                          fontWeight: FontWeight.bold,
+                                      const SizedBox(height: 8),
+                                      ClipRRect(
+                                        borderRadius: BorderRadius.circular(8),
+                                        child: LinearProgressIndicator(
+                                          value: (hp / 100).clamp(0.0, 1.0),
+                                          minHeight: 12,
+                                          backgroundColor: Colors.white24,
+                                          valueColor:
+                                          const AlwaysStoppedAnimation<Color>(
+                                            Colors.redAccent,
+                                          ),
                                         ),
                                       ),
                                     ],
-                                  ),
-                                  const SizedBox(height: 8),
-                                  ClipRRect(
-                                    borderRadius: BorderRadius.circular(8),
-                                    child: LinearProgressIndicator(
-                                      value: (hp / 100).clamp(0.0, 1.0),
-                                      minHeight: 12,
-                                      backgroundColor: Colors.white24,
-                                      valueColor:
-                                      const AlwaysStoppedAnimation<Color>(
-                                        Colors.redAccent,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              );
-                            },
-                          ),
-                        ),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            SpriteButton.asset(
-                              path: 'Button_Normal.png',
-                              pressedPath: 'Button_Active.png',
-                              onPressed: () => Navigator.of(context).pop(),
-                              width: buttonWidth,
-                              height: buttonWidth / assetAspectRatio,
-                              label: const Text(
-                                'Fuir',
-                                style: TextStyle(color: Color(0xffffffff)),
+                                  );
+                                },
                               ),
+                            ),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                SpriteButton.asset(
+                                  path: 'Button_Normal.png',
+                                  pressedPath: 'Button_Active.png',
+                                  onPressed: () => Navigator.of(context).pop(),
+                                  width: buttonWidth,
+                                  height: buttonWidth / assetAspectRatio,
+                                  label: const Text(
+                                    'Fuir',
+                                    style: TextStyle(color: Color(0xffffffff)),
+                                  ),
+                                ),
+                              ],
                             ),
                           ],
                         ),
-                      ],
+                      ),
+                    );
+                  },
+                },
+              ),
+
+              // 2. Shader Overlay adapté à l'élément (non bloquant pour les taps)
+              if (shaderProgram != null)
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: ShaderOverlayWidget(
+                      program: shaderProgram,
+                      enemyType: widget.enemyType,
                     ),
                   ),
-                );
-              },
-            },
-          ),
-
-          // 2. Shader Overlay adapté à l'élément (non bloquant pour les taps)
-          FutureBuilder<FragmentProgram?>(
-            future: _shaderFuture,
-            builder: (context, snapshot) {
-              if (!snapshot.hasData || snapshot.data == null) {
-                return const SizedBox.shrink();
-              }
-
-              return Positioned.fill(
-                child: IgnorePointer(
-                  child: ShaderOverlayWidget(
-                    program: snapshot.data!,
-                    enemyType: widget.enemyType,
-                  ),
                 ),
-              );
-            },
+            ],
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 }

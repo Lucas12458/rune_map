@@ -245,15 +245,21 @@ class ApiService {
 
   // --- Statistiques ---
 
-  Future<List<dynamic>> getMyStats() async {
+  Future<Map<String, dynamic>?> getMyStats() async {
     final response = await _sendWithAuthRetry((headers) => http.get(
       Uri.parse('$baseUrl/stats/me'),
       headers: headers,
     ));
     if (response.statusCode == 200) {
-      return jsonDecode(response.body) as List<dynamic>;
+      final decoded = jsonDecode(response.body);
+      if (decoded is Map<String, dynamic>) {
+        return decoded;
+      }
+      if (decoded is List && decoded.isNotEmpty && decoded.first is Map<String, dynamic>) {
+        return decoded.first as Map<String, dynamic>;
+      }
     }
-    throw Exception('Erreur lors du chargement des stats: ${response.statusCode}');
+    return null;
   }
 
   /// Synchronise les statistiques globales du joueur avec le serveur

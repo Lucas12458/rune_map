@@ -110,16 +110,17 @@ class MapOfflineService {
         permission == LocationPermission.always) {
       try {
         try {
-          final position = await Geolocator.getCurrentPosition(
+          Position? position = await Geolocator.getLastKnownPosition();
+          position ??= await Geolocator.getCurrentPosition(
             locationSettings: const LocationSettings(
               accuracy: LocationAccuracy.high,
-              timeLimit: Duration(seconds: 4),
+              timeLimit: Duration(seconds: 2),
             ),
           );
           latitude = position.latitude;
           longitude = position.longitude;
         } catch (e) {
-          debugPrint("Avertissement: Impossible d'obtenir la position GPS courante pour le téléchargement hors-ligne, utilisation des coordonnées par défaut. Erreur: $e");
+          debugPrint("Utilisation des coordonnées par défaut pour le téléchargement hors-ligne.");
         }
 
         double radius = 2000.0;

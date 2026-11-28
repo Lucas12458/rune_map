@@ -231,14 +231,10 @@ class AchievementManager extends ChangeNotifier {
     required int sessionPelletsEaten,
     required ProfileManager profileManager,
   }) async {
-    final prefs = await SharedPreferences.getInstance();
-    totalCompletedTracks = (prefs.getInt('total_completed_tracks') ?? 0) + 1;
-    totalDistanceMeters = (prefs.getDouble('total_distance_meters') ?? 0.0) + sessionDistanceMeters;
-    totalPelletsEaten = (prefs.getInt('total_pellets_eaten') ?? 0) + sessionPelletsEaten;
-
-    await prefs.setInt('total_completed_tracks', totalCompletedTracks);
-    await prefs.setDouble('total_distance_meters', totalDistanceMeters);
-    await prefs.setInt('total_pellets_eaten', totalPelletsEaten);
+    await profileManager.recordCompletedTrack(sessionDistanceMeters, sessionPelletsEaten);
+    totalCompletedTracks = profileManager.totalCompletedTracks;
+    totalDistanceMeters = profileManager.totalDistanceMeters;
+    totalPelletsEaten = profileManager.totalPelletsEaten;
 
     return evaluateAchievements(
       totalCompletedTracks: totalCompletedTracks,
@@ -253,9 +249,8 @@ class AchievementManager extends ChangeNotifier {
   Future<List<Achievement>> evaluateEnemyKilled({
     required ProfileManager profileManager,
   }) async {
-    final prefs = await SharedPreferences.getInstance();
-    totalEnemiesKilled = (prefs.getInt('total_enemies_killed') ?? 0) + 1;
-    await prefs.setInt('total_enemies_killed', totalEnemiesKilled);
+    await profileManager.recordEnemyKilled();
+    totalEnemiesKilled = profileManager.totalEnemiesKilled;
 
     return evaluateAchievements(
       totalCompletedTracks: totalCompletedTracks,

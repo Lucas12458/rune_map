@@ -57,7 +57,7 @@ class RuneMapTheme {
     const surfaceDark = Color(0xFF0D1117);
     const cardDark = Color(0xFF161B22);
     const cyanRune = Color(0xFF38BDF8);
-    const goldRune = Color(0xFFEAB308);
+    const goldRune = Color(0xFFDDF418);
 
     return ThemeData(
       useMaterial3: true,
@@ -111,7 +111,7 @@ class RuneMapTheme {
     const surfaceLight = Color(0xFFF4F1EA);
     const cardLight = Color(0xFFFCFBF7);
     const indigoRune = Color(0xFF1E3A8A);
-    const bronzeRune = Color(0xFFB45309);
+    const bronzeRune = Color(0xFF67B409);
 
     return ThemeData(
       useMaterial3: true,

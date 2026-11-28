@@ -77,6 +77,8 @@ class _MapScreenState extends State<MapScreen>
   List<PointOfInterest> _pois = [];
   bool _isLoading = true;
   bool _isInBackground = false;
+  bool _isSimulatingLocation = false;
+  bool _showDebugButtons = false;
   LatLng? _lastKnownPos;
   double _lastValidBearing = 0.0;
 
@@ -240,6 +242,68 @@ class _MapScreenState extends State<MapScreen>
     );
   }
 
+  // Méthode de simulation de position aux coordonnées par défaut (Mode Debug) - Toggle
+  void _toggleDefaultLocationSimulationForDebug() {
+    if (!kDebugMode) return;
+
+    setState(() {
+      _isSimulatingLocation = !_isSimulatingLocation;
+    });
+
+    const defaultLat = 45.64148679622499;
+    const defaultLng = 5.869385986376887;
+    final defLatLng = LatLng(defaultLat, defaultLng);
+    final defLlLatLng = ll.LatLng(defaultLat, defaultLng);
+
+    if (_isSimulatingLocation) {
+      _positionStreamSubscription?.cancel();
+      _positionStreamSubscription = null;
+
+      setState(() {
+        _lastKnownPos = defLatLng;
+      });
+
+      _mapController?.animateCamera(
+        CameraUpdate.newCameraPosition(
+          CameraPosition(
+            target: defLatLng,
+            zoom: 16.0,
+            tilt: 60.0,
+            bearing: 0.0,
+          ),
+        ),
+      );
+
+      _layerManager?.updatePlayerLocation(defLatLng, 0.0);
+      _gameController?.updateEnemiesAroundPlayer(defLlLatLng);
+      _loadPois(defaultLng, defaultLat, 250.0);
+
+      if (_sessionManager.state == SessionState.active) {
+        _sessionManager.updatePosition(defLlLatLng);
+      } else if (_sessionManager.state == SessionState.preview) {
+        _gameController?.checkApproach(defLlLatLng);
+      }
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text("Simulation GPS activée : [GPS réel désactivé]"),
+          backgroundColor: Colors.green,
+          duration: Duration(seconds: 2),
+        ),
+      );
+    } else {
+      _startPositionStream();
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text("Simulation GPS désactivée (Retour au GPS réel)"),
+          backgroundColor: Colors.blueGrey,
+          duration: Duration(seconds: 2),
+        ),
+      );
+    }
+  }
+
   @override
   void didUpdateWidget(covariant MapScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -299,6 +363,7 @@ class _MapScreenState extends State<MapScreen>
   }
 
   Future<void> _handleResumeCatchUp() async {
+    if (_isSimulatingLocation) return;
     if (!await Geolocator.isLocationServiceEnabled()) return;
     try {
       final freshPos = await Geolocator.getCurrentPosition(
@@ -328,6 +393,7 @@ class _MapScreenState extends State<MapScreen>
   }
 
   Future<void> _startPositionStream() async {
+    if (_isSimulatingLocation) return;
     if (!await Geolocator.isLocationServiceEnabled()) {
       await _positionStreamSubscription?.cancel();
       _positionStreamSubscription = null;
@@ -789,6 +855,20 @@ class _MapScreenState extends State<MapScreen>
                 ),
               );
             },
+          ),
+        if (kDebugMode)
+          IconButton(
+            icon: Icon(
+              _showDebugButtons ? Icons.bug_report : Icons.bug_report_outlined,
+              color: _showDebugButtons ? Colors.green : Colors.grey.withValues(alpha: 0.5),
+              size: 20,
+            ),
+            tooltip: _showDebugButtons ? 'Masquer boutons debug' : 'Afficher boutons debug',
+            onPressed: () {
+              setState(() {
+                _showDebugButtons = !_showDebugButtons;
+              });
+            },
           )
       ],
     );
@@ -911,7 +991,7 @@ class _MapScreenState extends State<MapScreen>
                   ),
                 ),
               ),
-            if (kDebugMode)
+            if (kDebugMode && _showDebugButtons)
               Positioned(
                 top: 70,
                 left: 16,
@@ -950,6 +1030,17 @@ class _MapScreenState extends State<MapScreen>
                       }
                     },
                     child: const Icon(Icons.pest_control_rounded, color: Colors.white),
+                  ),
+                  const SizedBox(height: 8),
+                  FloatingActionButton.small(
+                    heroTag: 'debug_simulate_default_btn',
+                    backgroundColor: _isSimulatingLocation ? Colors.green : Colors.blueGrey,
+                    onPressed: _toggleDefaultLocationSimulationForDebug,
+                    tooltip: _isSimulatingLocation ? 'Simulation(ACTIVE)' : 'Simuler position',
+                    child: Icon(
+                      _isSimulatingLocation ? Icons.location_off : Icons.location_on,
+                      color: Colors.white,
+                    ),
                   ),
 
                 ])
