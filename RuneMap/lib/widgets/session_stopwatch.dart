@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import '../services/track_session_manager.dart';
 
+/// Widget chronomètre affichant en temps réel la durée d'une session de parcours active.
 class SessionStopwatch extends StatefulWidget{
   final TrackSessionManager sessionManager;
 

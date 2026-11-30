@@ -26,6 +26,9 @@ final logger = Logger(
 );
 
 
+/// Contrôleur principal de la logique de jeu sur la carte.
+/// Gère l'apparition et le suivi des ennemis, la collecte des pac-gommes,
+/// l'animation de la caméra et l'évaluation des rencontres en jeu.
 class MapGameController extends ChangeNotifier {
   final MapLibreMapController mapController;
   final MapLayerManager layerManager;

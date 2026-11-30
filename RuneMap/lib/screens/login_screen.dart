@@ -6,6 +6,7 @@ import 'package:runemap/screens/signup_screen.dart';
 import '../services/auth_service.dart';
 import '../theme/theme_controller.dart';
 
+/// Écran de connexion des utilisateurs (e-mail et mot de passe).
 class LoginScreen extends StatefulWidget {
   final VoidCallback onLoginSuccess;
 

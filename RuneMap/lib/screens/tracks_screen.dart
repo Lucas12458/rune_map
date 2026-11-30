@@ -8,6 +8,7 @@ import '../services/profile_manager.dart';
 import '../services/track_session_manager.dart';
 import '../theme/theme_controller.dart';
 
+/// Écran listant les parcours disponibles et permettant de lancer leur sélection.
 class TracksScreen extends StatefulWidget{
   final void Function(Track) onTrackSelected;
   final TrackSessionManager sessionManager;

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+/// Bottom sheet modal affiché à la fin d'un parcours (score, durée, distance, XP gagné).
 class EndSheet extends StatefulWidget {
   final int score;
   final Duration duration;

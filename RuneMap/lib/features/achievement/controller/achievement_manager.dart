@@ -6,6 +6,8 @@ import '../../../models/achievement.dart';
 import '../../../services/profile_manager.dart';
 import '../../../services/api_service.dart';
 
+/// Gestionnaire (Singleton) des succès et des trophées de l'application.
+/// Évalue la progression des succès lors des parcours et des combats d'ennemis.
 class AchievementManager extends ChangeNotifier {
   static final AchievementManager _instance = AchievementManager._internal();
   factory AchievementManager() => _instance;

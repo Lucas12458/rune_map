@@ -1,10 +1,18 @@
-
 import 'package:shared_preferences/shared_preferences.dart';
 
+/// Modèle représentant les statistiques de terrain cumulées du joueur.
 class PlayerStats {
+
+  /// Nombre total de parcours terminés
   final int totalCompletedTracks;
+
+  /// Distance totale parcourue en mètres
   final double totalDistanceMeters;
+
+  /// Nombre total de runes/gommes absorbées
   final int totalPelletsEaten;
+
+  /// Nombre total d'esprits/ennemis vaincus
   final int totalEnemiesKilled;
 
   const PlayerStats({
@@ -14,6 +22,7 @@ class PlayerStats {
     required this.totalEnemiesKilled,
   });
 
+  /// Charge les statistiques sauvegardées depuis les préférences locales (SharedPreferences)
   static Future<PlayerStats> loadFromPrefs() async {
     final prefs = await SharedPreferences.getInstance();
     return PlayerStats(
@@ -24,6 +33,7 @@ class PlayerStats {
     );
   }
 
+  /// Retourne la distance formatée en mètres (m) ou en kilomètres (km)
   String get formattedDistance {
     if (totalDistanceMeters < 1000) {
       return '${totalDistanceMeters.round()} m';

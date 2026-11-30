@@ -7,6 +7,8 @@ import 'package:runemap/screens/tracks_screen.dart';
 import '../services/profile_manager.dart';
 import '../services/track_session_manager.dart';
 
+/// Écran principal conteneur gérant la navigation par onglets (Carte, Parcours, Succès)
+/// et l'état de la session active.
 class MainScreen extends StatefulWidget{
 
   final ProfileManager profileManager;

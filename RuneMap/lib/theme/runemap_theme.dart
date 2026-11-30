@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+/// Extension de thème personnalisée pour les couleurs spécifiques aux éléments de RuneMap.
 @immutable
 class RuneThemeExtension extends ThemeExtension<RuneThemeExtension> {
   final Color runeAccent;
@@ -51,6 +52,7 @@ class RuneThemeExtension extends ThemeExtension<RuneThemeExtension> {
   }
 }
 
+/// Définition des thèmes clair et sombre de l'application RuneMap.
 class RuneMapTheme {
   // Mode Sombre : Obsidienne & Runes Cyan / Or
   static ThemeData get darkTheme {

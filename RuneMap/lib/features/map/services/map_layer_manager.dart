@@ -7,6 +7,7 @@ import 'package:maplibre_gl/maplibre_gl.dart';
 import '../../../utils/geo_utils.dart';
 import '../../../models/enemy.dart';
 
+/// Gestionnaire des couches géographiques et vectorielles sur la carte MapLibre (joueur, ennemis, runes, tracés).
 class MapLayerManager {
   final MapLibreMapController controller;
 

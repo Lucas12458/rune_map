@@ -5,6 +5,8 @@ import 'package:geolocator/geolocator.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
 import 'package:runemap/utils/geo_utils.dart';
 
+/// Service gérant le téléchargement, le stockage en cache et la suppression
+/// des régions de cartes géographiques pour une utilisation en mode hors-ligne.
 class MapOfflineService {
 
 

@@ -41,12 +41,19 @@ final logger = Logger(
   ),
 );
 
+/// Écran principal de la carte interactive (MapLibre).
+/// Gère le suivi GPS, l'affichage des tracés, des ennemis, des pac-gommes,
+/// ainsi que les interactions de jeu en temps réel.
 class MapScreen extends StatefulWidget {
+  /// Tracé actif sélectionné pour la session en cours
   final Track? activeTrack;
+  /// Indique si l'écran de la carte est actif au premier plan
   final bool isActive;
+  /// Gestionnaire de session de parcours
   final TrackSessionManager sessionManager;
+  /// Callback appelé lorsque le tracé est effacé
   final VoidCallback? onTrackCleared;
-
+  /// Gestionnaire de profil joueur (XP, niveaux, statistiques)
   final ProfileManager profileManager;
 
   const MapScreen({
@@ -62,6 +69,8 @@ class MapScreen extends StatefulWidget {
   State<MapScreen> createState() => _MapScreenState();
 }
 
+/// État associé à [MapScreen] gérant les abonnements GPS, le cycle de vie,
+/// la simulation de position en mode debug et le rendu de la carte.
 class _MapScreenState extends State<MapScreen>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   final ApiService _apiService = ApiService();

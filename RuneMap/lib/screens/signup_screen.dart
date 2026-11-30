@@ -5,6 +5,7 @@ import '../services/auth_service.dart';
 import '../theme/theme_controller.dart';
 
 
+/// Écran d'inscription de nouveaux utilisateurs (nom d'utilisateur, e-mail, mot de passe).
 class SignUpScreen extends StatefulWidget {
   final VoidCallback onSignUpSuccess;
 

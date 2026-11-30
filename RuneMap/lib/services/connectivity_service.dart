@@ -3,6 +3,7 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/foundation.dart';
 
 
+/// Service surveillant l'état de la connectivité réseau de l'appareil en temps réel.
 class ConnectivityService extends ChangeNotifier{
   StreamSubscription<List<ConnectivityResult>>? subscription;
   bool _isConnected = false;

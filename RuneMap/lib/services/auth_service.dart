@@ -6,6 +6,8 @@ import 'package:http/http.dart' as http;
 
 
 
+/// Service d'authentification gérant l'inscription, la connexion JWT,
+/// la persistance sécurisée des identifiants et la reconnexion automatique.
 class AuthService {
   static const String _baseUrl = 'https://pac-map.onrender.com';
   static const _storage = FlutterSecureStorage();

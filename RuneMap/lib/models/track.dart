@@ -1,14 +1,33 @@
 import 'package:latlong2/latlong.dart';
 
-class Track{
+/// Modèle représentant un parcours (track) proposé à l'utilisateur.
+class Track {
+
+  /// Identifiant unique du parcours
   final int id;
+
+  /// Titre du parcours
   final String title;
+
+  /// Description optionnelle
   final String? description;
+
+  /// Récompense en XP octroyée à la fin du parcours
   final int rewardXp;
+
+  /// Point de départ du parcours (latitude, longitude)
   final LatLng startPoint;
+
+  /// Point d'arrivée du parcours (latitude, longitude)
   final LatLng endPoint;
+
+  /// Liste des points géographiques formant la géométrie du tracé
   final List<LatLng>? routeGeometry;
+
+  /// Distance totale du parcours en mètres
   final double? distanceMeters;
+
+  /// Durée estimée du parcours en minutes
   final int? durationMinutes;
 
   Track({
@@ -20,12 +39,11 @@ class Track{
     required this.endPoint,
     this.routeGeometry,
     this.distanceMeters,
-    this.durationMinutes
+    this.durationMinutes,
   });
 
-
-
-  factory Track.fromJson(Map<String, dynamic> json){
+  /// Factory créant un Track à partir d'un objet JSON distant
+  factory Track.fromJson(Map<String, dynamic> json) {
     final rawStart = json['start_point'] as List<dynamic>;
     final startPoint = LatLng(
       (rawStart[1] as num).toDouble(), // Index 1 = latitude
@@ -63,8 +81,4 @@ class Track{
       durationMinutes: json['estimated_duration_minutes'] as int?,
     );
   }
-
-
-
-
 }

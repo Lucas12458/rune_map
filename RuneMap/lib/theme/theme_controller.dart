@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+/// Contrôleur gérant le mode de thème (clair, sombre, système) et sa persistance.
 class ThemeController {
   static const String _prefKey = 'runemap_theme_mode';
   static final ValueNotifier<ThemeMode> themeMode = ValueNotifier(ThemeMode.system);

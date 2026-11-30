@@ -5,6 +5,9 @@ import 'api_service.dart';
 
 
 
+/// Gestionnaire du profil du joueur et de sa progression (XP, niveaux,
+/// statistiques de terrain : parcours, distance, runes et ennemis vaincus).
+/// Synchronise les données en local (SharedPreferences) et avec le backend distant.
 class ProfileManager extends ChangeNotifier {
   static const _keyXp = 'local_user_xp';
   static const _keyLevel = 'local_user_level';

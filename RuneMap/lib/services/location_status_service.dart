@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
 
 
+/// Service surveillant l'activation et le statut du service GPS / localisation de l'appareil.
 class LocationStatusService extends ChangeNotifier{
   StreamSubscription<ServiceStatus>? _subscription;
 

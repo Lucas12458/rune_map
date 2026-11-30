@@ -4,6 +4,7 @@ import 'package:latlong2/latlong.dart' as ll;
 import 'package:maplibre_gl/maplibre_gl.dart';
 import '../models/enemy.dart';
 
+/// Utilitaires géographiques pour le calcul de distances, de caps, de limites et de conversion GeoJSON.
 class GeoUtils {
 
   static LatLngBounds calculateBounds(List<LatLng> points,{double padding = 0.005}) {

@@ -8,6 +8,8 @@ import 'package:runemap/theme/runemap_theme.dart';
 import 'package:runemap/theme/theme_controller.dart';
 
 
+/// Point d'entrée de l'application RuneMap.
+/// Initialise le binding Flutter, le GPU backend 3D, le thème et charge le profil joueur.
 final profileManager = ProfileManager();
 
 void main() async {

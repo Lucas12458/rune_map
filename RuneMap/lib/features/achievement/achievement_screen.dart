@@ -6,6 +6,7 @@ import '../../services/profile_manager.dart';
 import '../../theme/theme_controller.dart';
 import '../user/user_screen.dart';
 
+/// Écran listant les succès (achievements) débloqués et verrouillés du joueur.
 class AchievementScreen extends StatefulWidget {
   final ProfileManager profileManager;
 

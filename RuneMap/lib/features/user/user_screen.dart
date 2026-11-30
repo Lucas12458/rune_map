@@ -6,6 +6,7 @@ import '../../services/profile_manager.dart';
 import '../../theme/theme_controller.dart';
 
 
+/// Écran du profil joueur affichant l'XP, les niveaux, les statistiques de terrain et la synchronisation cloud.
 class UserScreen extends StatefulWidget {
   final ProfileManager profileManager;
 

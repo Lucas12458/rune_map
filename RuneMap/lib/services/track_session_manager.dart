@@ -13,6 +13,8 @@ import 'auth_service.dart';
 
 enum SessionState { idle, preview, active, paused, completed }
 
+/// Gestionnaire d'état pour les sessions de parcours actifs (preview, active, paused, completed),
+/// le suivi de la distance, des waypoints, du temps écoulé et des gains d'XP.
 class TrackSessionManager extends ChangeNotifier {
   SessionState _state = SessionState.idle;
   double _distanceCovered = 0.0;

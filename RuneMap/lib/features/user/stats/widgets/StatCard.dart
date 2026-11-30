@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+/// Widget de carte statistique affichant une métrique avec icône et couleur d'accent.
 class StatCard extends StatelessWidget {
   final IconData icon;
   final String label;

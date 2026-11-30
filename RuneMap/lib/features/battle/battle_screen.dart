@@ -7,7 +7,9 @@ import 'package:flutter/material.dart';
 import '../../models/enemy.dart';
 import 'controller/battle_controller.dart';
 
+/// Écran de combat affichant l'arène 3D Flame et les effets visuels de shaders par élément.
 class BattleScreen extends StatefulWidget {
+  /// Type d'ennemi définissant l'apparence 3D et le shader de l'élément (feu, eau, terre, éther)
   final EnemyType enemyType;
   const BattleScreen({super.key, this.enemyType = EnemyType.ether});
 
@@ -19,7 +21,7 @@ class _BattleScreenState extends State<BattleScreen> {
   late final SpiritBattleGame _game;
   late final Future<void> _initFuture;
 
-  // Cache statique pour éviter de recompiler les shaders à chaque combat
+  /// Cache statique pour stocker et éviter de recompiler les programmes de shaders à chaque combat
   static final Map<String, Future<FragmentProgram>> _programCache = {};
 
   static Future<FragmentProgram> _loadProgram(String assetPath) {
@@ -33,6 +35,7 @@ class _BattleScreenState extends State<BattleScreen> {
   void initState() {
     super.initState();
 
+    // Initialisation du jeu 3D Flame
     _game = SpiritBattleGame(
       enemyType: widget.enemyType,
       onEnemyKilled: () {
@@ -42,6 +45,7 @@ class _BattleScreenState extends State<BattleScreen> {
       },
     );
 
+    // Sélection du shader fragmentaire en fonction du type d'ennemi
     final shaderPath = switch (widget.enemyType) {
       EnemyType.water => 'assets/shaders/water.frag',
       EnemyType.ether => 'assets/shaders/fog.frag',
@@ -51,6 +55,7 @@ class _BattleScreenState extends State<BattleScreen> {
 
     final shaderFuture = _loadProgram(shaderPath);
 
+    // Chargement simultané du shader et des assets graphiques des boutons
     _initFuture = Future.wait([
       shaderFuture,
       Flame.images.loadAll(['Button_Normal.png', 'Button_Active.png']),
@@ -81,7 +86,7 @@ class _BattleScreenState extends State<BattleScreen> {
           backgroundColor: Colors.black,
           body: Stack(
             children: [
-              // 1. Jeu 3D + HUD (instancié une seule fois dans initState)
+              // 1. Rendu du jeu 3D (Flame) avec superposition de l'interface HUD
               GameWidget<SpiritBattleGame>(
                 game: _game,
                 overlayBuilderMap: {
@@ -165,7 +170,7 @@ class _BattleScreenState extends State<BattleScreen> {
                 },
               ),
 
-              // 2. Shader Overlay adapté à l'élément (non bloquant pour les taps)
+              // 2. Superposition du Shader graphique animé (non bloquant pour les interactions tactiles)
               if (shaderProgram != null)
                 Positioned.fill(
                   child: IgnorePointer(
@@ -183,6 +188,7 @@ class _BattleScreenState extends State<BattleScreen> {
   }
 }
 
+/// Widget gérant l'animation temporelle continue du shader
 class ShaderOverlayWidget extends StatefulWidget {
   final FragmentProgram program;
   final EnemyType enemyType;
@@ -236,6 +242,7 @@ class _ShaderOverlayWidgetState extends State<ShaderOverlayWidget>
   }
 }
 
+/// Painter personnalisé appliquant les uniformes GLSL du shader selon le type d'élément
 class ElementShaderPainter extends CustomPainter {
   final FragmentShader shader;
   final EnemyType enemyType;
@@ -249,9 +256,11 @@ class ElementShaderPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    // Transmission des dimensions de l'écran au shader
     shader.setFloat(0, size.width);
     shader.setFloat(1, size.height);
 
+    // Configuration des paramètres spécifiques en fonction de l'élément magique
     switch (enemyType) {
       case EnemyType.ether:
         final groundPos = 0.5 + 0.3 * math.sin(time * 0.3);
