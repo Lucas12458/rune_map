@@ -3,13 +3,13 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
-
-
+import 'api_service.dart';
 
 /// Service d'authentification gérant l'inscription, la connexion JWT,
 /// la persistance sécurisée des identifiants et la reconnexion automatique.
 class AuthService {
-  static const String _baseUrl = 'https://pac-map.onrender.com';
+  static String get _baseUrl => ApiService.baseUrl;
+
   static const _storage = FlutterSecureStorage();
   static const String _tokenKey = 'jwt_access_token';
   static const String _userId = 'user_id';
@@ -134,6 +134,10 @@ class AuthService {
   static Future<void> logout() async {
     await _storage.delete(key: _tokenKey);
     await _storage.delete(key: _userId);
+    await _setupLogout();
+  }
+
+  static Future<void> _setupLogout() async {
     await _storage.delete(key: _emailKey);
     await _storage.delete(key: _passwordKey);
   }

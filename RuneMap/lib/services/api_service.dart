@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -9,8 +10,22 @@ import '../models/point_of_interest.dart';
 import '../models/track.dart';
 import 'auth_service.dart';
 
+/// Service gérant les communications HTTP avec l'API distante.
+/// Charge l'URL de base depuis le fichier env.json à la racine de manière synchrone.
 class ApiService {
-  static const String baseUrl = 'https://pac-map.onrender.com';
+  static final String baseUrl = _loadBaseUrl();
+
+  static String _loadBaseUrl() {
+    // Priorité aux variables injectées via --dart-define ou --dart-define-from-file=env.json
+    const apiUrl = String.fromEnvironment('API_BASE_URL');
+    if (apiUrl.isNotEmpty) return apiUrl;
+
+    const baseUrlEnv = String.fromEnvironment('base_url');
+    if (baseUrlEnv.isNotEmpty) return baseUrlEnv;
+
+    return 'https://pac-map.onrender.com';
+  }
+
   static const _storage = FlutterSecureStorage();
   static const String _tokenKey = 'jwt_access_token';
 
@@ -190,16 +205,16 @@ class ApiService {
   // --- Progression & Interactions de jeu ---
 
   /// Enregistre qu'un point d'intérêt a été collecté par le joueur
-  Future<bool> collectPoi(int poiId) async {
+  Future<bool> collectPoi(int poiId,int userId) async {
     final response = await _sendWithAuthRetry((headers) => http.post(
       Uri.parse('$baseUrl/interactions/'),
       headers: headers,
-      body: jsonEncode({'poi_id': poiId}),
+      body: jsonEncode({'poi_id': poiId,'user_id': userId}),
     ));
     return response.statusCode == 200 || response.statusCode == 201;
   }
 
-  Future<bool> startTrackProgression(int trackId,int userId) async {
+  Future<bool> startTrackProgression(int trackId, int userId) async {
     final response = await _sendWithAuthRetry((headers) => http.post(
       Uri.parse('$baseUrl/progressions/start'),
       headers: headers,
@@ -211,7 +226,7 @@ class ApiService {
     return response.statusCode == 200 || response.statusCode == 201;
   }
 
-  Future<bool> markTrackAsCompleted(int userId,int trackId) async {
+  Future<bool> markTrackAsCompleted(int userId, int trackId) async {
     final response = await _sendWithAuthRetry((headers) => http.patch(
       Uri.parse('$baseUrl/progressions/complete?user_id=$userId&track_id=$trackId'),
       headers: headers,
@@ -219,7 +234,7 @@ class ApiService {
     return response.statusCode == 200;
   }
 
-  Future<bool> deleteTrackProgression(int userId,int trackId) async {
+  Future<bool> deleteTrackProgression(int userId, int trackId) async {
     final response = await _sendWithAuthRetry((headers) => http.delete(
       Uri.parse('$baseUrl/progressions?user_id=$userId&track_id=$trackId'),
       headers: headers,
@@ -285,13 +300,6 @@ class ApiService {
     }
     throw Exception('Erreur lors de la synchronisation des stats: ${response.statusCode}');
   }
-
-
-
-
-
-
-
 
   // --- Achievements ---
 
@@ -393,10 +401,4 @@ class ApiService {
     }
     throw Exception('Erreur lors du chargement des achievements de l\'utilisateur: ${response.statusCode}');
   }
-
-
-
-
-
-
 }

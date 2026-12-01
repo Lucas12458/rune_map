@@ -5,6 +5,7 @@ from db.models.trackPois import TrackPoi
 from db.models.userPoiInteractions import UserPoiInteraction
 from db.models.userTrackProgression import UserTrackProgression
 from db.models.userAchievement import UserAchievement
+from db.models.userStats import UserStats
 __all__ = [
     "User",
     "Track",
@@ -12,5 +13,6 @@ __all__ = [
     "TrackPoi",
     "UserPoiInteraction",
     "UserTrackProgression",
-    "UserAchievement"
+    "UserAchievement",
+    "UserStats",
 ]

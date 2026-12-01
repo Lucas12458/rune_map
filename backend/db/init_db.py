@@ -11,7 +11,8 @@ from db.models.pointsOfInterest import PointOfInterest  # noqa: F401
 from db.models.trackPois import TrackPoi  # noqa: F401
 from db.models.userPoiInteractions import UserPoiInteraction  # noqa: F401
 from db.models.userTrackProgression import UserTrackProgression  # noqa: F401
-
+from db.models.userAchievement import UserAchievement  # noqa: F401
+from db.models.userStats import UserStats  # noqa: F401
 
 def init_database() -> None:
     """Initialize PostGIS extension and create all database tables."""

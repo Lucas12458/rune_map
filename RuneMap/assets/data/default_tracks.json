@@ -1,4 +1,4 @@
-{
+[{
   "id": 6,
   "title": "Découverte du campus du Bourget",
   "description": "Itinéraire de découverte du campus du Bourget",
@@ -471,4 +471,4 @@
   ],
   "distance_meters": 2048.99,
   "estimated_duration_minutes": 45
-}
+}]
